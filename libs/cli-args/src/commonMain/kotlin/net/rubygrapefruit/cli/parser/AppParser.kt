@@ -19,6 +19,10 @@ internal class AppParser(
         return AppUsage(parser().usage())
     }
 
+    override fun completion(): Completion {
+        return parser().completion()
+    }
+
     private fun parser(): ParserInternal<Runnable> {
         return if (help && !completion) {
             val helpOption = helpAction()
@@ -46,7 +50,7 @@ internal class AppParser(
         return params(
             option("completion", summary = "Generate completion script").boolean().required(),
             summary = "Generate a ZSH completion script for $name"
-        ) { CompletionAction(name) }
+        ) { CompletionAction(name, this) }
     }
 
     private inner class AppUsage(val usage: UsageInternal) : UsageInternal {

@@ -35,8 +35,13 @@ abstract class AbstractParseTest {
     }
 
     protected fun Parser<*>.options(config: Options.() -> Unit) {
-        val options = (usage() as UsageInternal).options()
-        DefaultOptions(options).check(config)
+        require(this is ParserInternal<*>)
+        val options = usage().options()
+
+        val completionOptions = mutableListOf<Completion.OptionCompletion>()
+        completion().options(completionOptions::add)
+
+        DefaultOptions(options, completionOptions).check(config)
     }
 
     protected fun Parser<*>.noPositionals() {
@@ -166,17 +171,18 @@ abstract class AbstractParseTest {
         fun option(usage: String, summary: String? = null)
     }
 
-    private class DefaultOptions(val options: List<UsageInternal.OptionUsage>) : Options {
+    private class DefaultOptions(val usageOptions: List<UsageInternal.OptionUsage>, val completionOptions: List<Completion.OptionCompletion>) : Options {
         private var current = 0
 
         fun check(config: Options.() -> Unit) {
             current = 0
             config()
-            assertEquals(current, options.size)
+            assertEquals(current, usageOptions.size)
+            assertEquals(current, completionOptions.size)
         }
 
         override fun option(usage: String, summary: String?) {
-            val option = options[current]
+            val option = usageOptions[current]
 
             assertEquals(usage, option.usage())
             assertEquals(summary, option.summary())

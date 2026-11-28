@@ -1,6 +1,9 @@
 package net.rubygrapefruit.cli.parser
 
 internal abstract class AbstractParser<out T> : Parser<T>, ParserInternal<T> {
+    override fun completion(): Completion {
+        return Completion.Nothing
+    }
 
     override fun parse(args: List<String>): Parser.Result<T> {
         var candidates = mutableListOf<EdgeState>()

@@ -15,6 +15,10 @@ internal class DefaultRequiredOption<OUT>(
         return OptionUsage()
     }
 
+    override fun completion(): Completion {
+        return OptionCompletion()
+    }
+
     override fun edges(consumer: (ParseEdge) -> Unit) {
         consumer(OptionEdgeWithValue(flags, names, expecting, type))
     }
@@ -34,6 +38,12 @@ internal class DefaultRequiredOption<OUT>(
 
         override fun writeOptionSummaryTo(output: Output) {
             output.writeNullable(summary)
+        }
+    }
+
+    private inner class OptionCompletion : Completion {
+        override fun options(visitor: (Completion.OptionCompletion) -> Unit) {
+            visitor(Completion.OptionCompletion(flags))
         }
     }
 }

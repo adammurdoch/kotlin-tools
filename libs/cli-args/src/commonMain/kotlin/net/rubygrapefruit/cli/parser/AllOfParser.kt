@@ -21,6 +21,10 @@ internal class AllOfParser<OUT>(
         return AllOfUsage()
     }
 
+    override fun completion(): Completion {
+        return AllOfCompletion()
+    }
+
     private inner class AllOfUsage : UsageInternal {
         private val usages = parsers.map { it.usage() }
 
@@ -50,6 +54,16 @@ internal class AllOfParser<OUT>(
 
         override fun writeSummaryTo(output: Output) {
             output.writeNullable(summary)
+        }
+    }
+
+    private inner class AllOfCompletion: Completion {
+        private val completions = parsers.map { it.completion() }
+
+        override fun options(visitor: (Completion.OptionCompletion) -> Unit) {
+            for (completion in completions) {
+                completion.options(visitor)
+            }
         }
     }
 

@@ -14,6 +14,10 @@ internal class OneOfParser<OUT>(val choices: List<ParserInternal<OUT>>) : Abstra
         return OneOfUsage(choices)
     }
 
+    override fun completion(): Completion {
+        return OneOfCompletion(choices)
+    }
+
     private class OneOfUsage(choices: List<ParserInternal<*>>) : UsageInternal {
         private val usages = choices.map { it.usage() }
 
@@ -32,6 +36,16 @@ internal class OneOfParser<OUT>(val choices: List<ParserInternal<OUT>>) : Abstra
         override fun writeTo(quoted: Boolean, output: Output) {
             writeChoices(quoted, output, usages) { choice ->
                 choice.writeTo(true, output)
+            }
+        }
+    }
+
+    private class OneOfCompletion(choices: List<ParserInternal<*>>) : Completion {
+        private val completions = choices.map { it.completion() }
+
+        override fun options(visitor: (Completion.OptionCompletion) -> Unit) {
+            for (completion in completions) {
+                completion.options(visitor)
             }
         }
     }

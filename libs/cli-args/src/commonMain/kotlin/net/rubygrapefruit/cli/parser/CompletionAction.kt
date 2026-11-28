@@ -3,7 +3,7 @@ package net.rubygrapefruit.cli.parser
 import net.rubygrapefruit.cli.Runnable
 import net.rubygrapefruit.cli.terminal.Output
 
-internal class CompletionAction(private val appName: String) : Runnable {
+internal class CompletionAction(private val appName: String, private val parser: ParserInternal<*>) : Runnable {
     override fun Runnable.Context.run() {
         run(output)
     }
@@ -20,6 +20,17 @@ internal class CompletionAction(private val appName: String) : Runnable {
 
             writeLine()
             writeLine("function $functionName() {")
+
+            write("  _arguments -C")
+            parser.completion().options { option ->
+                for (flag in option.flags) {
+                    writeLine("  \\")
+                    write("    ")
+                    write(flag)
+                }
+            }
+            writeLine()
+
             writeLine("}")
         }
     }

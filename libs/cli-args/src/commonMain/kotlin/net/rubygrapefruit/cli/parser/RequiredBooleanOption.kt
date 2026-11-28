@@ -13,6 +13,10 @@ internal class RequiredBooleanOption(private val flags: List<String>, private va
         return OptionUsage()
     }
 
+    override fun completion(): Completion {
+        return OptionCompletion()
+    }
+
     private inner class OptionUsage : UsageInternal.OptionUsage {
         override fun writeTo(quoted: Boolean, output: Output) {
             writeChoices(quoted, output, flags) { flag ->
@@ -28,6 +32,12 @@ internal class RequiredBooleanOption(private val flags: List<String>, private va
 
         override fun writeOptionSummaryTo(output: Output) {
             output.writeNullable(summary)
+        }
+    }
+
+    private inner class OptionCompletion : Completion {
+        override fun options(visitor: (Completion.OptionCompletion) -> Unit) {
+            visitor(Completion.OptionCompletion(flags))
         }
     }
 }

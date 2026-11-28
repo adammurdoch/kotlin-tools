@@ -4,6 +4,8 @@ import net.rubygrapefruit.cli.terminal.BufferingOutput
 import net.rubygrapefruit.cli.terminal.Output
 
 internal interface ParserInternal<out T> : ParseNode {
+    fun completion(): Completion
+
     fun usage(): UsageInternal
 
     class Success<out T>(override val result: T) : Parser.Success<T> {

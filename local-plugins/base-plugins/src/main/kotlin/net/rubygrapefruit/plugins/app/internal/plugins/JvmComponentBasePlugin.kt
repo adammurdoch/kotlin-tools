@@ -7,7 +7,9 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.tasks.Jar
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import kotlin.math.max
 
 class JvmComponentBasePlugin : Plugin<Project> {
@@ -55,6 +57,28 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 derive { component ->
                     deriveFromSourceSet(component.sourceSetName) { sourceSet ->
                         sourceSet.resources.srcDir(component.generatedResources)
+                    }
+                }
+            }
+            componentRegistry.each<HasJvmSourceSets> {
+                derive { component ->
+                    component.visitOtherSourceSets { sourceSet ->
+                        println("-> register compilation '${sourceSet.name}' for $component")
+                        val jvmTarget = extensions.getByType(KotlinJvmProjectExtension::class.java).target
+
+                        val compilation = jvmTarget.compilations.create(sourceSet.name)
+                        println("  -> created source set = ${compilation.defaultSourceSet.name}")
+                        compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
+                        compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
+
+                        val mainCompilation = jvmTarget.compilations.getByName("main")
+                        compilation.defaultSourceSet.dependencies {
+                            implementation(mainCompilation.output.classesDirs)
+                        }
+
+                        tasks.named("jar", Jar::class.java) {
+                            it.from(compilation.output.classesDirs)
+                        }
                     }
                 }
             }

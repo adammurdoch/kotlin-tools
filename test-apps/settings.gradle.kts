@@ -136,6 +136,7 @@ samples {
         }
     }
     jvmUiApp("jvm-ui-app-generated-source")
+    jvmUiApp("jvm-ui-app-generated-main")
 
     nativeUiApp("native-ui-app") {
         derive("native-ui-app-customized") {

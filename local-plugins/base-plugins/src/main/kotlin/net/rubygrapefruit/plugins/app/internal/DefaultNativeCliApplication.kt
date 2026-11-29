@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal
 
 import net.rubygrapefruit.plugins.app.Dependencies
 import net.rubygrapefruit.plugins.app.NativeApplication
+import net.rubygrapefruit.plugins.app.NativeCliApplication
 import net.rubygrapefruit.plugins.app.NativeComponent
 import net.rubygrapefruit.plugins.app.internal.component.ComponentFactory
 import org.gradle.api.Project
@@ -15,7 +16,7 @@ abstract class DefaultNativeCliApplication @Inject constructor(
     providers: ProviderFactory,
     componentFactory: ComponentFactory,
     project: Project
-) : MutableMultiPlatformApplication, NativeApplication, HasTargets {
+) : MutableMultiPlatformApplication, NativeCliApplication, HasTargets {
     private val appTargets = NativeApplicationTargets(objects, componentFactory, generatedSource)
 
     override val distributionContainer = DistributionContainer(project.tasks, objects, providers)

@@ -11,16 +11,6 @@ interface NativeApplication : Application, MultiPlatformComponent<Dependencies> 
     val entryPoint: Property<String>
 
     /**
-     * Adds the native desktops (macOS, Linux, Windows) as a target, if not already.
-     */
-    fun nativeDesktop()
-
-    /**
-     * Adds macOS as a target, if not already, and configures it.
-     */
-    fun macOS(config: NativeComponent<Dependencies>.() -> Unit = {})
-
-    /**
      * Generated Kotlin source directories for this component.
      */
     val generatedSource: SetProperty<Directory>

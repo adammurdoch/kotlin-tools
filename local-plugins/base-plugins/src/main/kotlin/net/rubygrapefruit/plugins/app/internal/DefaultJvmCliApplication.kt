@@ -1,6 +1,7 @@
 package net.rubygrapefruit.plugins.app.internal
 
 import net.rubygrapefruit.plugins.app.Dependencies
+import net.rubygrapefruit.plugins.app.JvmCliApplication
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.model.ObjectFactory
@@ -11,7 +12,7 @@ abstract class DefaultJvmCliApplication @Inject constructor(
     objects: ObjectFactory,
     providers: ProviderFactory,
     project: Project
-) : DefaultJvmComponent<Dependencies>("test"), MutableJvmApplication, HasMainFunction {
+) : DefaultJvmComponent<Dependencies>("test"), MutableJvmApplication, JvmCliApplication, HasMainFunction {
     override val distributionContainer = DistributionContainer(project.tasks, objects, providers)
     override val runtimeModulePath: ConfigurableFileCollection = objects.fileCollection()
 

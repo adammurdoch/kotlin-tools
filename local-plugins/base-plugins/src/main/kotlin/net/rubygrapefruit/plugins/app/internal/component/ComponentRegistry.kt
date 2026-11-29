@@ -1,8 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal.component
 
 import net.rubygrapefruit.plugins.app.internal.SourceSets
-import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry.Rule
-import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry.RuleSet
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 import kotlin.reflect.KClass

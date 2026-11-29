@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeApplication
+import net.rubygrapefruit.plugins.app.NativeCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.component.type
@@ -53,14 +54,14 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create(NativeApplication::class.java, "application", DefaultNativeCliApplication::class.java, multiplatformComponents, componentRegistry.factory)
+            val app = extensions.create(NativeCliApplication::class.java, "application", DefaultNativeCliApplication::class.java, multiplatformComponents, componentRegistry.factory)
             componentRegistry.register(app as DefaultNativeCliApplication)
         }
     }
 
     class Rules : ModelSchema.Rules {
         override fun ModelSchema.Builder.apply() {
-            type<NativeApplication>()
+            type<NativeCliApplication>()
         }
     }
 }

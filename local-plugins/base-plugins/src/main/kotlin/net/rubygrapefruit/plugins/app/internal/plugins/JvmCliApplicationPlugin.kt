@@ -1,6 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
-import net.rubygrapefruit.plugins.app.JvmApplication
+import net.rubygrapefruit.plugins.app.JvmCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.component.type
@@ -90,7 +90,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
 
     class Rules : ModelSchema.Rules {
         override fun ModelSchema.Builder.apply() {
-            type<JvmApplication>()
+            type<JvmCliApplication>()
         }
     }
 }

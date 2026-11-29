@@ -1,8 +1,11 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
+import net.rubygrapefruit.plugins.app.JvmUiApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherConf
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeUiLauncher
@@ -19,6 +22,8 @@ class JvmUiApplicationPlugin : Plugin<Project> {
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(EmbeddedJvmLauncherPlugin::class.java)
             plugins.apply(UiApplicationBasePlugin::class.java)
+
+            ModelSchema.apply<Rules>()
 
             componentRegistry.each<DefaultJvmUiApplication> {
                 each<RealizedJvmApplication> {
@@ -93,6 +98,12 @@ class JvmUiApplicationPlugin : Plugin<Project> {
 
             val app = extensions.create("application", DefaultJvmUiApplication::class.java)
             componentRegistry.register(app)
+        }
+    }
+
+    class Rules : ModelSchema.Rules {
+        override fun ModelSchema.Builder.apply() {
+            type<JvmUiApplication>()
         }
     }
 }

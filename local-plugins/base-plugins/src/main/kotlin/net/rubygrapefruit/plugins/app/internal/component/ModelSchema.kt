@@ -2,25 +2,24 @@ package net.rubygrapefruit.plugins.app.internal.component
 
 import org.gradle.api.Project
 
-interface TypeRegistrations {
-    fun isRegistered(type: Class<*>): Boolean
-}
-
 object ModelSchema {
+    private val applied = mutableSetOf<Class<*>>()
     private val registrations = DefaultTypeRegistrations()
 
     /**
-     * Registers a top level type.
+     * Applies a set of rules, if not already applied
      */
-    fun type(type: Class<*>) {
-        registrations.type(type)
+    fun apply(type: Class<out Rules>) {
+        if (applied.add(type)) {
+            val rules = type.getConstructor().newInstance()
+            rules.run {
+                registrations.apply()
+            }
+        }
     }
 
-    /**
-     * Registers a top level type.
-     */
-    inline fun <reified T> type() {
-        type(T::class.java)
+    inline fun <reified T : Rules> apply() {
+        apply(T::class.java)
     }
 
     /**
@@ -29,12 +28,34 @@ object ModelSchema {
     fun componentRegistry(project: Project): ComponentRegistry {
         return project.extensions.create("componentRegistry", ComponentRegistry::class.java, registrations)
     }
+
+    interface Builder {
+        /**
+         * Registers a top level type.
+         */
+        fun type(type: Class<*>)
+    }
+
+    interface Rules {
+        fun Builder.apply()
+    }
 }
 
-private class DefaultTypeRegistrations : TypeRegistrations {
+/**
+ * Registers a top level type.
+ */
+inline fun <reified T> ModelSchema.Builder.type() {
+    type(T::class.java)
+}
+
+interface TypeRegistrations {
+    fun isRegistered(type: Class<*>): Boolean
+}
+
+private class DefaultTypeRegistrations : TypeRegistrations, ModelSchema.Builder {
     private val types = mutableSetOf<Class<*>>()
 
-    fun type(type: Class<*>) {
+    override fun type(type: Class<*>) {
         types.add(type)
     }
 

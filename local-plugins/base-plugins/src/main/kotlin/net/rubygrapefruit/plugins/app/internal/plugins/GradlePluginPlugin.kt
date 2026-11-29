@@ -4,6 +4,7 @@ import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.DefaultPluginBundle
 import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -21,7 +22,7 @@ class GradlePluginPlugin : Plugin<Project> {
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
 
-            ModelSchema.type<PluginBundle>()
+            ModelSchema.apply<Rules>()
 
             repositories.mavenCentral()
             repositories.gradlePluginPortal()
@@ -38,6 +39,12 @@ class GradlePluginPlugin : Plugin<Project> {
             bundle.targetJvmVersion.set(Versions.plugins.jvm.version)
 
             componentRegistry.register(bundle)
+        }
+    }
+
+    class Rules : ModelSchema.Rules {
+        override fun ModelSchema.Builder.apply() {
+            type<PluginBundle>()
         }
     }
 }

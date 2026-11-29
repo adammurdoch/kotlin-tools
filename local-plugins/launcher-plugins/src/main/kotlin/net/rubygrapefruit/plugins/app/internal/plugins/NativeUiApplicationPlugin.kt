@@ -5,6 +5,7 @@ import net.rubygrapefruit.plugins.app.NativeUIApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -21,7 +22,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
 
-            ModelSchema.type<NativeUIApplication>()
+            ModelSchema.apply<Rules>()
 
             componentRegistry.each<DefaultNativeUiApplication> {
                 initialize { app ->
@@ -73,6 +74,12 @@ class NativeUiApplicationPlugin : Plugin<Project> {
 
             val app = extensions.create("application", DefaultNativeUiApplication::class.java, componentRegistry.factory)
             componentRegistry.register(app)
+        }
+    }
+
+    class Rules : ModelSchema.Rules {
+        override fun ModelSchema.Builder.apply() {
+            type<NativeUIApplication>()
         }
     }
 }

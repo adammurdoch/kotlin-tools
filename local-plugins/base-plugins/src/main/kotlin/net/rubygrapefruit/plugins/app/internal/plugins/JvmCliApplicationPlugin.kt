@@ -3,6 +3,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.JvmApplication
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBatScript
 import org.gradle.api.Plugin
@@ -18,7 +19,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
 
-            ModelSchema.type<JvmApplication>()
+            ModelSchema.apply<Rules>()
 
             componentRegistry.each<DefaultJvmCliApplication> {
                 derive {
@@ -84,6 +85,12 @@ class JvmCliApplicationPlugin : Plugin<Project> {
 
             val app = extensions.create("application", DefaultJvmCliApplication::class.java)
             componentRegistry.register(app)
+        }
+    }
+
+    class Rules : ModelSchema.Rules {
+        override fun ModelSchema.Builder.apply() {
+            type<JvmApplication>()
         }
     }
 }

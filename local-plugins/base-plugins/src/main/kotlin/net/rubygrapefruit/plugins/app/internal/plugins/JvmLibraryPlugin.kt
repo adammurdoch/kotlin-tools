@@ -5,6 +5,7 @@ import net.rubygrapefruit.plugins.app.internal.DefaultJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.DefaultTopLevelJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.JvmModuleRegistry
 import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -20,7 +21,7 @@ class JvmLibraryPlugin : Plugin<Project> {
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
 
-            ModelSchema.type<JvmLibrary>()
+            ModelSchema.apply<Rules>()
 
             val lib = extensions.create(
                 JvmLibrary::class.java,
@@ -49,6 +50,12 @@ class JvmLibraryPlugin : Plugin<Project> {
             sourceSet.output.dir(moduleInfoCp)
 
             JvmComponentBasePlugin.parallelTests(this)
+        }
+    }
+
+    class Rules : ModelSchema.Rules {
+        override fun ModelSchema.Builder.apply() {
+            type<JvmLibrary>()
         }
     }
 }

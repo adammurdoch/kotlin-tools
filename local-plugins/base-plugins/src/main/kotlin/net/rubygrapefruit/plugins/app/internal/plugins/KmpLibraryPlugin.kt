@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.MultiPlatformLibrary
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.jvm.tasks.Jar
@@ -18,6 +19,8 @@ class KmpLibraryPlugin : Plugin<Project> {
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
+
+            ModelSchema.type<MultiPlatformLibrary>()
 
             JvmComponentBasePlugin.addApiConstraints(project, "commonMainApi")
 

@@ -1,6 +1,8 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
+import net.rubygrapefruit.plugins.app.JvmApplication
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBatScript
 import org.gradle.api.Plugin
@@ -15,6 +17,8 @@ class JvmCliApplicationPlugin : Plugin<Project> {
         with(target) {
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
+
+            ModelSchema.type<JvmApplication>()
 
             componentRegistry.each<DefaultJvmCliApplication> {
                 derive {

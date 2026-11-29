@@ -3,6 +3,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.DefaultPluginBundle
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -19,6 +20,8 @@ class GradlePluginPlugin : Plugin<Project> {
             plugins.apply(LibraryBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
+
+            ModelSchema.type<PluginBundle>()
 
             repositories.mavenCentral()
             repositories.gradlePluginPortal()

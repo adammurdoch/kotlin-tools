@@ -4,6 +4,7 @@ import net.rubygrapefruit.plugins.app.JvmLibrary
 import net.rubygrapefruit.plugins.app.internal.DefaultJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.DefaultTopLevelJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.JvmModuleRegistry
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -18,6 +19,8 @@ class JvmLibraryPlugin : Plugin<Project> {
             plugins.apply(LibraryBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
+
+            ModelSchema.type<JvmLibrary>()
 
             val lib = extensions.create(
                 JvmLibrary::class.java,

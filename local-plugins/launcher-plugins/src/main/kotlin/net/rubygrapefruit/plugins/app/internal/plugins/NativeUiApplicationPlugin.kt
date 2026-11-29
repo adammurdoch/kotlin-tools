@@ -1,8 +1,10 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
+import net.rubygrapefruit.plugins.app.NativeUIApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -18,6 +20,8 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
+
+            ModelSchema.type<NativeUIApplication>()
 
             componentRegistry.each<DefaultNativeUiApplication> {
                 initialize { app ->

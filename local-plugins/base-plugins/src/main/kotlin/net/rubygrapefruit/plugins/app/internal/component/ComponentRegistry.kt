@@ -1,12 +1,14 @@
 package net.rubygrapefruit.plugins.app.internal.component
 
 import net.rubygrapefruit.plugins.app.internal.SourceSets
+import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry.Rule
+import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry.RuleSet
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 import kotlin.reflect.KClass
 import kotlin.reflect.cast
 
-open class ComponentRegistry(private val project: Project) {
+open class ComponentRegistry(private val project: Project, private val registrations: TypeRegistrations) {
     private val rules = RuleSet()
     private val context = DefaultContext(SourceSets(project), ::applyRules)
     private var main: Registration? = null
@@ -18,6 +20,9 @@ open class ComponentRegistry(private val project: Project) {
     fun register(component: MutableComponent) {
         if (main != null) {
             throw UnsupportedOperationException("Support for multiple root components in the same project is not implemented.")
+        }
+        if (!registrations.isRegistered(component.javaClass)) {
+            throw IllegalArgumentException("Type ${component.javaClass.name} is not registered")
         }
         val registration = Registration(null, component)
         main = registration

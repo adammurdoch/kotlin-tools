@@ -65,11 +65,9 @@ class JvmComponentBasePlugin : Plugin<Project> {
             componentRegistry.each<HasJvmSourceSets> {
                 derive { component ->
                     component.visitOtherSourceSets { sourceSet ->
-                        println("-> register compilation '${sourceSet.name}' for $component")
                         val jvmTarget = extensions.getByType(KotlinJvmProjectExtension::class.java).target
 
                         val compilation = jvmTarget.compilations.create(sourceSet.name)
-                        println("  -> created source set = ${compilation.defaultSourceSet.name}")
                         compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
                         compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
 

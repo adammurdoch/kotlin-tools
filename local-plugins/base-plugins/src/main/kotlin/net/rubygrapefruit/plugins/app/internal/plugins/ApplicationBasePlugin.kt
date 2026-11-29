@@ -4,7 +4,7 @@ import com.google.devtools.ksp.gradle.KspAATask
 import kotlinx.serialization.json.Json
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.tasks.Distributions
 import net.rubygrapefruit.plugins.app.internal.tasks.ShowApplication
 import net.rubygrapefruit.plugins.app.metadata.MainFunction
@@ -20,7 +20,7 @@ class ApplicationBasePlugin : Plugin<Project> {
 
             repositories.mavenCentral()
 
-            val componentRegistry = target.extensions.create("componentRegistry", ComponentRegistry::class.java)
+            val componentRegistry = ModelSchema.componentRegistry(this)
 
             componentRegistry.each<HasMainFunction> {
                 initialize { function ->
@@ -33,10 +33,10 @@ class ApplicationBasePlugin : Plugin<Project> {
                         it.kspConfig.resourceOutputDir.map {
                             val metadataFile = it.file(Names.metadataFileName + ".json").asFile
                             val functions = Json.decodeFromString<List<MainFunction>>(metadataFile.readText())
-                            if (functions.size == 1) {
-                                functions.first()
-                            } else {
-                                throw IllegalStateException("Did not find exactly one main() function")
+                            when (functions.size) {
+                                1 -> functions.first()
+                                0 -> throw IllegalStateException("Did not find any main() functions")
+                                else -> throw IllegalStateException("Found ${functions.size} main() functions, expected one")
                             }
                         }
                     }

@@ -3,6 +3,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeApplication
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -15,6 +16,8 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
+
+            ModelSchema.type<NativeApplication>()
 
             componentRegistry.each<DefaultNativeCliApplication> {
                 each<RealizedNativeExecutable> {

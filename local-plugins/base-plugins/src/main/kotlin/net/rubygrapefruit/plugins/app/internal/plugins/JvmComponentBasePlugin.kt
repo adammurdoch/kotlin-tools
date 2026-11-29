@@ -9,9 +9,11 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.tasks.Jar
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import kotlin.math.max
 
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 class JvmComponentBasePlugin : Plugin<Project> {
     companion object {
         private fun javaVersion(project: Project, version: Provider<Int>) {

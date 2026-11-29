@@ -10,6 +10,6 @@ class RealizedNativeExecutable(
     val machine: KotlinTargetMachine,
     val buildType: BuildType,
     val executable: Executable,
-    val entryPoint: Provider<String>,
+    val entryPoint: Provider<AppEntryPoint>,
     val binaryFile: Provider<RegularFile>
 )

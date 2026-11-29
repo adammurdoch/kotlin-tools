@@ -31,16 +31,19 @@ class NativeBinaryJvmLauncherPlugin : Plugin<Project> {
             }
 
             componentRegistry.each<MutableJvmApplication> {
-                derive { app ->
-                    val binaryTask = tasks.registering<NativeBinary>("nativeBinary") {
-                        launcherFile.set(layout.buildDirectory.file("native-binary/launcher"))
-                        module.set(app.module.name)
-                        mainClass.set(app.mainClass)
-                        javaVersion.set(app.targetJvmVersion)
-                        modulePath.from(app.runtimeModulePath)
+                each<RealizedJvmApplication> {
+                    derive { realizedApp, app ->
+                        val binaryTask = tasks.registering<NativeBinary>("nativeBinary") {
+                            launcherFile.set(layout.buildDirectory.file("native-binary/launcher"))
+                            module.set(app.module.name)
+                            mainClass.set(realizedApp.mainFunction.map { it.ownerJvmClassName() })
+                            javaVersion.set(app.targetJvmVersion)
+                            modulePath.from(app.runtimeModulePath)
+                        }
+                        registerSibling(LauncherExecutable(binaryTask))
                     }
-                    register(LauncherExecutable(binaryTask))
                 }
+
                 each<HasLauncherExecutable> {
                     require<LauncherExecutable> {
                         derive { dist, app, exe ->

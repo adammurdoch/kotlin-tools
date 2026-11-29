@@ -24,11 +24,12 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
 
                         executable.executable.linkTaskProvider.configure { task ->
                             // Need to use reflection as entry point is not exposed as a lazy property
-                            task.inputs.property("actualEntryPoint", executable.entryPoint)
+                            val entryPointName = executable.entryPoint.map { it.qualifiedFunctionName() }
+                            task.inputs.property("actualEntryPoint", entryPointName)
                             task.doFirst {
                                 val field = task.javaClass.superclass!!.declaredFields.find { it.name == "_entryPoint\$delegate" }
                                 field!!.isAccessible = true
-                                field.set(task, executable.entryPoint)
+                                field.set(task, entryPointName)
                             }
                         }
 

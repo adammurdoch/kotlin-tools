@@ -17,7 +17,7 @@ class MultiPlatformAppBasePlugin : Plugin<Project> {
                         val machine = component.target
                         val kotlinTarget = kotlin.targets.getByName(machine.kotlinTarget) as KotlinNativeTarget
                         val canBuild = NativeMachine.current.canBuild(machine)
-                        register(RealizedNativeMachineApplication(canBuild, machine, objects.property(String::class.java), app.entryPoint, kotlinTarget))
+                        register(RealizedNativeMachineApplication(canBuild, machine, objects.property(AppEntryPoint::class.java), app.entryPoint, kotlinTarget))
                     }
                 }
             }
@@ -26,7 +26,9 @@ class MultiPlatformAppBasePlugin : Plugin<Project> {
                 each<RealizedNativeMachineApplication> {
                     require<ApplicationMainFunction> {
                         derive { machine, _, function ->
-                            machine.entryPoint.convention(machine.declaredAppEntryPoint.orElse(function.mainFunction.map { "${it.packageName}.main" }))
+                            val entryPoint =
+                                machine.declaredAppEntryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(function.mainFunction.map { DiscoveredEntryPoint(it) })
+                            machine.entryPoint.convention(entryPoint)
                         }
                     }
                 }

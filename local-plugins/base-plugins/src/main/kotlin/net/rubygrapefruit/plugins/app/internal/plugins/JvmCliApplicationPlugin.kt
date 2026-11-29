@@ -34,41 +34,44 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                 }
 
                 each<HasLauncherScripts> {
-                    prepare { dist, app ->
-                        val libNames = app.runtimeModulePath.elements.map { it.map { f -> f.asFile.name } }
+                    require<RealizedJvmApplication> {
+                        derive { dist, app, realizedApp ->
+                            val libNames = app.runtimeModulePath.elements.map { it.map { f -> f.asFile.name } }
+                            val mainClass = realizedApp.mainFunction.map { it.ownerJvmClassName() }
 
-                        // Generate the scripts per distribution, because each distribution may have a different `java` path
-                        val bashScript = tasks.register(dist.taskName("bashLauncher"), LauncherBashScript::class.java) {
-                            it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.sh"))
-                            it.module.set(app.module.name)
-                            it.mainClass.set(app.mainClass)
-                            it.libsDirPath.set(LIB_DIR_PATH)
-                            it.javaLauncherPath.set(dist.javaLauncherPath)
-                            it.modulePath.set(libNames)
-                        }
-                        val batScript = tasks.register(dist.taskName("batLauncher"), LauncherBatScript::class.java) {
-                            it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.bat"))
-                            it.module.set(app.module.name)
-                            it.mainClass.set(app.mainClass)
-                            it.libsDirPath.set(LIB_DIR_PATH)
-                            it.javaLauncherPath.set(dist.javaLauncherPath)
-                            it.modulePath.set(libNames)
-                        }
-
-                        dist.withImage {
-                            includeFilesInDir(LIB_DIR_PATH, app.runtimeModulePath)
-                        }
-
-                        if (NativeMachine.current is Windows) {
-                            dist.launcherFile.set(batScript.flatMap { it.scriptFile })
-                            dist.launcherFilePath.set(app.appName.map { "$it.bat" })
-                            dist.withImage {
-                                includeFile(app.appName, bashScript.flatMap { it.scriptFile })
+                            // Generate the scripts per distribution, because each distribution may have a different `java` path
+                            val bashScript = tasks.register(dist.taskName("bashLauncher"), LauncherBashScript::class.java) {
+                                it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.sh"))
+                                it.module.set(app.module.name)
+                                it.mainClass.set(mainClass)
+                                it.libsDirPath.set(LIB_DIR_PATH)
+                                it.javaLauncherPath.set(dist.javaLauncherPath)
+                                it.modulePath.set(libNames)
                             }
-                        } else {
-                            dist.launcherFile.set(bashScript.flatMap { it.scriptFile })
+                            val batScript = tasks.register(dist.taskName("batLauncher"), LauncherBatScript::class.java) {
+                                it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.bat"))
+                                it.module.set(app.module.name)
+                                it.mainClass.set(mainClass)
+                                it.libsDirPath.set(LIB_DIR_PATH)
+                                it.javaLauncherPath.set(dist.javaLauncherPath)
+                                it.modulePath.set(libNames)
+                            }
+
                             dist.withImage {
-                                includeFile(app.appName.map { "$it.bat" }, batScript.flatMap { it.scriptFile })
+                                includeFilesInDir(LIB_DIR_PATH, app.runtimeModulePath)
+                            }
+
+                            if (NativeMachine.current is Windows) {
+                                dist.launcherFile.set(batScript.flatMap { it.scriptFile })
+                                dist.launcherFilePath.set(app.appName.map { "$it.bat" })
+                                dist.withImage {
+                                    includeFile(app.appName, bashScript.flatMap { it.scriptFile })
+                                }
+                            } else {
+                                dist.launcherFile.set(bashScript.flatMap { it.scriptFile })
+                                dist.withImage {
+                                    includeFile(app.appName.map { "$it.bat" }, batScript.flatMap { it.scriptFile })
+                                }
                             }
                         }
                     }

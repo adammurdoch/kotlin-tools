@@ -7,7 +7,7 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 class RealizedNativeMachineApplication(
     val canBuildOnHost: Boolean,
     val machine: KotlinTargetMachine,
-    val entryPoint: Property<String>,
+    val entryPoint: Property<AppEntryPoint>,
     val declaredAppEntryPoint: Provider<String>,
     val target: KotlinNativeTarget
 )

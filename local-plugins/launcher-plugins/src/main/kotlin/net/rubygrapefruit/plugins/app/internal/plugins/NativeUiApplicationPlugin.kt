@@ -31,7 +31,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
                         val generatorTask = tasks.register("generate${target.machine.kotlinTarget}Launcher", NativeLauncher::class.java) {
                             it.sourceDirectory.set(layout.buildDirectory.dir("generated/ui-launcher/${target.machine.kotlinTarget}"))
                             it.packageName.set("ui")
-                            it.delegateMethod.set(target.entryPoint)
+                            it.entryPoint.set(target.entryPoint)
                         }
                         val sourceSet = target.target.compilations.getByName("main").defaultSourceSet
                         sourceSet.generatedKotlin.srcDir(generatorTask.flatMap { it.sourceDirectory })

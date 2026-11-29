@@ -7,6 +7,6 @@ class Greeting {
 }
 
 // DELETE THIS ONE
-fun main(args: Array<String>) {
+fun main() {
     Greeting().log()
 }

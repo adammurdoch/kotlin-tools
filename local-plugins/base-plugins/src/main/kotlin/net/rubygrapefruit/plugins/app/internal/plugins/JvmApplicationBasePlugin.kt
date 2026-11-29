@@ -50,8 +50,9 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                 }
 
                 each<ApplicationMainFunction> {
-                    prepare { function, application ->
-                        application.mainClass.convention(function.mainFunction.map { it.ownerJvmClass!! })
+                    derive { function, app ->
+                        val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(function.mainFunction.map { DiscoveredEntryPoint(it) })
+                        registerSibling(RealizedJvmApplication(mainFunction))
                     }
                 }
             }

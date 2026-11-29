@@ -1,5 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal.tasks
 
+import net.rubygrapefruit.plugins.app.internal.AppEntryPoint
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
@@ -15,7 +16,7 @@ abstract class NativeLauncher : DefaultTask() {
     abstract val packageName: Property<String>
 
     @get:Input
-    abstract val delegateMethod: Property<String>
+    abstract val entryPoint: Property<AppEntryPoint>
 
     @TaskAction
     fun generate() {
@@ -23,6 +24,12 @@ abstract class NativeLauncher : DefaultTask() {
         sourceDir.deleteRecursively()
         sourceDir.mkdirs()
         sourceDir.resolve("Main.kt").printWriter().use {
+            val entryPoint = entryPoint.get()
+            val callMain = if (entryPoint.hasParam) {
+                entryPoint.qualifiedFunctionName() + "(args)"
+            } else {
+                entryPoint.qualifiedFunctionName() + "()"
+            }
             it.println(
                 """
                 // Generated file - do not edit
@@ -32,7 +39,7 @@ abstract class NativeLauncher : DefaultTask() {
  
                 fun main(args: Array<String>) {
                     runMain {
-                        ${delegateMethod.get()}(args)
+                        $callMain
                     }
                 }
             """.trimIndent()

@@ -83,7 +83,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create("application", DefaultJvmCliApplication::class.java)
+            val app = extensions.create(JvmCliApplication::class.java, "application", DefaultJvmCliApplication::class.java)
             componentRegistry.register(app)
         }
     }

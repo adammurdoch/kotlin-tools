@@ -1,7 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal
 
 import net.rubygrapefruit.plugins.app.Dependencies
-import net.rubygrapefruit.plugins.app.NativeApplication
 import net.rubygrapefruit.plugins.app.NativeCliApplication
 import net.rubygrapefruit.plugins.app.NativeComponent
 import net.rubygrapefruit.plugins.app.internal.component.ComponentFactory

@@ -15,7 +15,7 @@ open class ComponentRegistry(private val project: Project, private val registrat
         context.start(Registration(main, value))
     }
 
-    fun register(component: MutableComponent) {
+    fun register(component: Any) {
         if (main != null) {
             throw UnsupportedOperationException("Support for multiple root components in the same project is not implemented.")
         }

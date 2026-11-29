@@ -72,7 +72,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create("application", DefaultNativeUiApplication::class.java, componentRegistry.factory)
+            val app = extensions.create(NativeUIApplication::class.java, "application", DefaultNativeUiApplication::class.java, componentRegistry.factory)
             componentRegistry.register(app)
         }
     }

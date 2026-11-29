@@ -3,7 +3,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.DefaultPluginBundle
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
@@ -19,10 +19,11 @@ class GradlePluginPlugin : Plugin<Project> {
             plugins.apply("java-gradle-plugin")
             plugins.apply("org.jetbrains.kotlin.jvm")
             plugins.apply(LibraryBasePlugin::class.java)
+
+            type.apply(project)
+
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
-
-            ModelSchema.apply<Rules>()
 
             repositories.mavenCentral()
             repositories.gradlePluginPortal()
@@ -42,9 +43,8 @@ class GradlePluginPlugin : Plugin<Project> {
         }
     }
 
-    class Rules : ModelSchema.Rules {
-        override fun ModelSchema.Builder.apply() {
-            type<PluginBundle>()
-        }
+    companion object {
+        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val type = schema.type<PluginBundle>()
     }
 }

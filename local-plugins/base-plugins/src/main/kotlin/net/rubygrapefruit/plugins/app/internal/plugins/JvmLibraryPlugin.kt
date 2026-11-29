@@ -4,7 +4,7 @@ import net.rubygrapefruit.plugins.app.JvmLibrary
 import net.rubygrapefruit.plugins.app.internal.DefaultJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.DefaultTopLevelJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.JvmModuleRegistry
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
@@ -18,10 +18,11 @@ class JvmLibraryPlugin : Plugin<Project> {
             plugins.apply("java-library")
             plugins.apply("org.jetbrains.kotlin.jvm")
             plugins.apply(LibraryBasePlugin::class.java)
+
+            type.apply(project)
+
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
-
-            ModelSchema.apply<Rules>()
 
             val lib = extensions.create(
                 JvmLibrary::class.java,
@@ -53,9 +54,8 @@ class JvmLibraryPlugin : Plugin<Project> {
         }
     }
 
-    class Rules : ModelSchema.Rules {
-        override fun ModelSchema.Builder.apply() {
-            type<JvmLibrary>()
-        }
+    companion object {
+        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val type = schema.type<JvmLibrary>()
     }
 }

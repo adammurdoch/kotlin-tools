@@ -4,7 +4,7 @@ import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeUIApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import org.gradle.api.Plugin
@@ -17,12 +17,13 @@ class NativeUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
+
+            type.apply(project)
+
             plugins.apply(UiApplicationBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
-
-            ModelSchema.apply<Rules>()
 
             componentRegistry.each<DefaultNativeUiApplication> {
                 initialize { app ->
@@ -77,9 +78,8 @@ class NativeUiApplicationPlugin : Plugin<Project> {
         }
     }
 
-    class Rules : ModelSchema.Rules {
-        override fun ModelSchema.Builder.apply() {
-            type<NativeUIApplication>()
-        }
+    companion object {
+        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val type = schema.type<NativeUIApplication>()
     }
 }

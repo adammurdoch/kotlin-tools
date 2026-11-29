@@ -2,7 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.JvmCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBatScript
@@ -16,10 +16,10 @@ class JvmCliApplicationPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         with(target) {
+            type.apply(project)
+
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
-
-            ModelSchema.apply<Rules>()
 
             componentRegistry.each<DefaultJvmCliApplication> {
                 derive {
@@ -88,10 +88,9 @@ class JvmCliApplicationPlugin : Plugin<Project> {
         }
     }
 
-    class Rules : ModelSchema.Rules {
-        override fun ModelSchema.Builder.apply() {
-            type<JvmCliApplication>()
-        }
+    companion object {
+        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val type = schema.type<JvmCliApplication>()
     }
 }
 

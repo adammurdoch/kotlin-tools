@@ -1,6 +1,5 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -10,8 +9,6 @@ class LibraryBasePlugin : Plugin<Project> {
             applyBasePlugin()
 
             repositories.mavenCentral()
-
-            ModelSchema.componentRegistry(this)
         }
     }
 }

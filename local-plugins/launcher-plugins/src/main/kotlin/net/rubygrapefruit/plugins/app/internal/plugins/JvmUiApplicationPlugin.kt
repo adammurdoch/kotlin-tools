@@ -4,7 +4,7 @@ import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.JvmUiApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
+import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherConf
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
@@ -19,11 +19,11 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 class JvmUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
+            type.apply(project)
+
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(EmbeddedJvmLauncherPlugin::class.java)
             plugins.apply(UiApplicationBasePlugin::class.java)
-
-            ModelSchema.apply<Rules>()
 
             componentRegistry.each<DefaultJvmUiApplication> {
                 each<RealizedJvmApplication> {
@@ -101,9 +101,8 @@ class JvmUiApplicationPlugin : Plugin<Project> {
         }
     }
 
-    class Rules : ModelSchema.Rules {
-        override fun ModelSchema.Builder.apply() {
-            type<JvmUiApplication>()
-        }
+    companion object {
+        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val type = schema.type<JvmUiApplication>()
     }
 }

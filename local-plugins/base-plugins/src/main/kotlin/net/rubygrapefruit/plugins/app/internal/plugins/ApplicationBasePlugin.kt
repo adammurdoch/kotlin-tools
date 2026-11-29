@@ -20,8 +20,6 @@ class ApplicationBasePlugin : Plugin<Project> {
 
             repositories.mavenCentral()
 
-            val componentRegistry = ModelSchema.componentRegistry(this)
-
             componentRegistry.each<HasMainFunction> {
                 initialize { function ->
                     // This has to be done eagerly

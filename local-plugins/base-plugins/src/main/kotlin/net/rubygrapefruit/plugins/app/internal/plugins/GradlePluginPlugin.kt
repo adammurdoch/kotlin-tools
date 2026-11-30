@@ -3,7 +3,9 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.DefaultPluginBundle
+import net.rubygrapefruit.plugins.app.internal.PlatformContribution
 import net.rubygrapefruit.plugins.app.internal.component.Schemas
+import net.rubygrapefruit.plugins.app.internal.component.project
 import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
@@ -46,5 +48,9 @@ class GradlePluginPlugin : Plugin<Project> {
     companion object {
         val schema = Schemas.create(ComponentBasePlugin.schema)
         val type = schema.type<PluginBundle>()
+
+        init {
+            ComponentBasePlugin.platformContributions.take(schema.root.project<PlatformContribution>())
+        }
     }
 }

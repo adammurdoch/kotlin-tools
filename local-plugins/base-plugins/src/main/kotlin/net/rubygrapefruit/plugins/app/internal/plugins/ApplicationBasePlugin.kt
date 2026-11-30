@@ -4,7 +4,6 @@ import com.google.devtools.ksp.gradle.KspAATask
 import kotlinx.serialization.json.Json
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.ModelSchema
 import net.rubygrapefruit.plugins.app.internal.tasks.Distributions
 import net.rubygrapefruit.plugins.app.internal.tasks.ShowApplication
 import net.rubygrapefruit.plugins.app.metadata.MainFunction

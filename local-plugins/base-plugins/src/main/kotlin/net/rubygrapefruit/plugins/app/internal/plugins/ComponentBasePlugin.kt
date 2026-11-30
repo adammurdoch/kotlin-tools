@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.Schemas
+import net.rubygrapefruit.plugins.app.internal.component.collection
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -41,5 +42,6 @@ class ComponentBasePlugin : Plugin<Project> {
 
     companion object {
         val schema = Schemas.create()
+        val platformContributions = schema.root.collection<PlatformContribution>("platformContributions")
     }
 }

@@ -3,6 +3,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.MultiPlatformLibrary
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.Schemas
+import net.rubygrapefruit.plugins.app.internal.component.project
 import net.rubygrapefruit.plugins.app.internal.component.type
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -92,5 +93,13 @@ class KmpLibraryPlugin : Plugin<Project> {
     companion object {
         val schema = Schemas.create(ComponentBasePlugin.schema)
         val type = schema.type<MultiPlatformLibrary>()
+
+        init {
+            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().map {
+                val targets = mutableListOf<PlatformContribution>()
+                it.visitOtherPlatforms(targets::add)
+                targets
+            })
+        }
     }
 }

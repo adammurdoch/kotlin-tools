@@ -7,7 +7,6 @@ import net.rubygrapefruit.plugins.app.internal.PlatformContribution
 import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.project
 import net.rubygrapefruit.plugins.app.internal.component.type
-import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.plugin.devel.GradlePluginDevelopmentExtension
@@ -22,7 +21,7 @@ class GradlePluginPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.jvm")
             plugins.apply(LibraryBasePlugin::class.java)
 
-            type.apply(project)
+            val root = type.apply(project)
 
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
@@ -41,7 +40,7 @@ class GradlePluginPlugin : Plugin<Project> {
             ) as DefaultPluginBundle
             bundle.targetJvmVersion.set(Versions.plugins.jvm.version)
 
-            componentRegistry.register(bundle)
+            root.register(bundle)
         }
     }
 

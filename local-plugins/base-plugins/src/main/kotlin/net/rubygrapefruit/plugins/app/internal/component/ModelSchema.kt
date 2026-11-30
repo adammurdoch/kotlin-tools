@@ -39,53 +39,83 @@ interface ObjectCollection<T : Any> {
 }
 
 interface ModelType<in T : Any> {
-    fun apply(project: Project)
+    fun apply(project: Project): RootObject<T>
+}
+
+interface RootObject<in T : Any> {
+    fun register(value: T)
 }
 
 object Schemas {
     fun create(vararg extends: ModelSchema): ModelSchema {
-        return DefaultModelSchema()
+        return DefaultModelSchema(extends.filterIsInstance<DefaultModelSchema>())
     }
 
-    private class DefaultModelSchema : ModelSchema, TypeRegistrations {
-        private val types = mutableSetOf<Class<*>>()
-
+    private class DefaultModelSchema(val extends: List<DefaultModelSchema>) : ModelSchema, Collections {
         override val root: ObjectSchema
             field = DefaultObjectSchema()
 
         override fun <T : Any> type(type: Class<T>): ModelType<T> {
-            types.add(type)
-            return DefaultModelType(this)
+            return DefaultModelType(type, this)
         }
 
-        override fun isRegistered(type: Class<*>): Boolean {
-            if (types.contains(type)) {
-                return true
+        override fun visitCollections(visitor: (DefaultObjectCollection<*>) -> Unit) {
+            for (schema in extends) {
+                schema.visitCollections(visitor)
             }
-            for (candidate in types) {
-                if (candidate.isAssignableFrom(type)) {
-                    types.add(type)
-                    return true
-                }
-            }
-
-            return false
+            root.visitCollections(visitor)
         }
     }
 
     private class DefaultObjectSchema : ObjectSchema {
+        private val collections = mutableListOf<DefaultObjectCollection<*>>()
+
         override fun <T : Any> collection(name: String, type: Class<T>): ObjectCollection<T> {
-            return DefaultObjectCollection()
+            val collection = DefaultObjectCollection<T>(name)
+            collections.add(collection)
+            return collection
         }
 
         override fun <S : Any> project(type: Class<S>): ObjectSource<S> {
             return CastingObjectSource()
         }
+
+        fun visitCollections(visitor: (DefaultObjectCollection<*>) -> Unit) {
+            collections.forEach(visitor)
+        }
     }
 
-    private class DefaultModelType<in T : Any>(private val registrations: TypeRegistrations) : ModelType<T> {
-        override fun apply(project: Project) {
-            project.extensions.create("componentRegistry", ComponentRegistry::class.java, registrations)
+    private interface Collections {
+        fun visitCollections(visitor: (DefaultObjectCollection<*>) -> Unit)
+    }
+
+    private class DefaultModelType<in T : Any>(
+        private val modelType: Class<T>,
+        private val collections: Collections
+    ) : ModelType<T>, TypeRegistrations {
+        override fun isRegistered(type: Class<*>): Boolean {
+            return modelType.isAssignableFrom(type)
+        }
+
+        override fun apply(project: Project): RootObject<T> {
+            val registry = project.extensions.create("componentRegistry", ComponentRegistry::class.java, this)
+            return DefaultRootObject(registry, project, collections)
+        }
+    }
+
+    private class DefaultRootObject<in T : Any>(
+        private val componentRegistry: ComponentRegistry,
+        private val project: Project,
+        private val collections: Collections
+    ) : RootObject<T> {
+        override fun register(value: T) {
+            componentRegistry.register(value)
+            project.afterEvaluate {
+                println("-> START $value")
+                collections.visitCollections { collection ->
+                    println("  -> REALIZE $collection")
+                }
+            }
         }
     }
 
@@ -95,7 +125,11 @@ object Schemas {
         }
     }
 
-    private class DefaultObjectCollection<T : Any>() : ObjectCollection<T> {
+    private class DefaultObjectCollection<T : Any>(val name: String) : ObjectCollection<T> {
+        override fun toString(): String {
+            return "Collection($name)"
+        }
+
         override fun take(source: ObjectSource<T>) {
         }
 

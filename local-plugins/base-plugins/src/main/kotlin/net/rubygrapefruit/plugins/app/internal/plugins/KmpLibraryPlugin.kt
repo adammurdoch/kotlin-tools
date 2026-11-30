@@ -19,7 +19,7 @@ class KmpLibraryPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(LibraryBasePlugin::class.java)
 
-            type.apply(project)
+            val root = type.apply(project)
 
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
@@ -86,7 +86,7 @@ class KmpLibraryPlugin : Plugin<Project> {
                 objects,
                 componentRegistry.factory
             ) as DefaultMultiPlatformLibrary
-            componentRegistry.register(lib)
+            root.register(lib)
         }
     }
 

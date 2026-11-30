@@ -18,14 +18,6 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
                 }
             }
 
-            componentRegistry.each<HasTargets> {
-                derive { component ->
-                    component.visitOtherPlatforms { contribution ->
-                        register(contribution)
-                    }
-                }
-            }
-
             componentRegistry.each<HasOsTarget> {
                 initialize { component ->
                     component.visitTargets { target ->

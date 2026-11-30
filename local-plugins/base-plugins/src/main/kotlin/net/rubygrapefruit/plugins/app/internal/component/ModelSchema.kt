@@ -163,7 +163,19 @@ object Schemas {
                 }
                 println("  -> REALIZE $collection using $sources")
                 for (source in sources) {
-                    println("    -> " + source.getFrom(value))
+                    val contribution = source.getFrom(value)
+                    if (contribution is List<*>) {
+                        for (item in contribution) {
+                            println("    -> $item")
+                            componentRegistry.registerNested(item as Any)
+                        }
+                    } else {
+                        println("    -> $contribution")
+                        // This check is here because some root objects implement PlatformContribution and end up being used as the result
+                        if (contribution != value) {
+                            componentRegistry.registerNested(contribution)
+                        }
+                    }
                 }
             }
         }

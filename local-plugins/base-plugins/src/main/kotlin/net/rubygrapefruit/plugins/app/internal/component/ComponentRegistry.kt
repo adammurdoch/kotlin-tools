@@ -27,9 +27,12 @@ open class ComponentRegistry(private val project: Project, private val registrat
         context.start(registration)
         project.afterEvaluate {
             context.realizeAll()
-//            applyActions.clear()
-//            deriveActions.clear()
         }
+    }
+
+    fun registerNested(component: Any) {
+        require(main != null)
+        context.start(Registration(main, component))
     }
 
     fun <T : Any> each(type: KClass<T>, action: Rules<T>.() -> Unit) {

@@ -59,16 +59,19 @@ object Schemas {
             return DefaultModelType(type, this)
         }
 
-        override fun visitCollections(visitor: (DefaultObjectCollection<*>) -> Unit) {
+        override fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
             for (schema in extends) {
-                schema.visitCollections(visitor)
+                schema.visitCollections { collection, sources ->
+                    root.visitWithSources(collection, sources, visitor)
+                }
             }
             root.visitCollections(visitor)
         }
     }
 
-    private class DefaultObjectSchema : ObjectSchema {
+    private class DefaultObjectSchema : ObjectSchema, ObjectSourceOwner {
         private val collections = mutableListOf<DefaultObjectCollection<*>>()
+        private val sources = mutableMapOf<DefaultObjectCollection<*>, MutableList<AttachedObjectSource<*>>>()
 
         override fun <T : Any> collection(name: String, type: Class<T>): ObjectCollection<T> {
             val collection = DefaultObjectCollection<T>(name)
@@ -77,16 +80,35 @@ object Schemas {
         }
 
         override fun <S : Any> project(type: Class<S>): ObjectSource<S> {
-            return CastingObjectSource()
+            return CastingObjectSource(this)
         }
 
-        fun visitCollections(visitor: (DefaultObjectCollection<*>) -> Unit) {
-            collections.forEach(visitor)
+        override fun <T : Any> requires(collection: DefaultObjectCollection<T>, source: AttachedObjectSource<*>) {
+            sources.getOrPut(collection) { mutableListOf() }.add(source)
+        }
+
+        fun visitWithSources(
+            collection: DefaultObjectCollection<*>,
+            sources: List<AttachedObjectSource<*>>,
+            visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit
+        ) {
+            val ownSources = this.sources.get(collection)
+            if (ownSources == null) {
+                visitor(collection, sources)
+            } else {
+                visitor(collection, sources + ownSources)
+            }
+        }
+
+        fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
+            for (collection in collections) {
+                visitor(collection, sources.getOrDefault(collection, emptyList()))
+            }
         }
     }
 
     private interface Collections {
-        fun visitCollections(visitor: (DefaultObjectCollection<*>) -> Unit)
+        fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit)
     }
 
     private class DefaultModelType<in T : Any>(
@@ -112,16 +134,24 @@ object Schemas {
             componentRegistry.register(value)
             project.afterEvaluate {
                 println("-> START $value")
-                collections.visitCollections { collection ->
-                    println("  -> REALIZE $collection")
+                collections.visitCollections { collection, sources ->
+                    println("  -> REALIZE $collection using $sources")
                 }
             }
         }
     }
 
-    private class CastingObjectSource<T : Any>() : ObjectSource<T> {
+    private interface ObjectSourceOwner {
+        fun <T : Any> requires(collection: DefaultObjectCollection<T>, source: AttachedObjectSource<*>)
+    }
+
+    private sealed interface AttachedObjectSource<T : Any> : ObjectSource<T> {
+        val owner: ObjectSourceOwner
+    }
+
+    private class CastingObjectSource<T : Any>(override val owner: ObjectSourceOwner) : AttachedObjectSource<T> {
         override fun <S : Any> map(map: (T) -> S): ObjectSource<S> {
-            return CastingObjectSource()
+            return CastingObjectSource(owner)
         }
     }
 
@@ -131,9 +161,13 @@ object Schemas {
         }
 
         override fun take(source: ObjectSource<T>) {
+            val attachedSource = source as AttachedObjectSource<T>
+            attachedSource.owner.requires(this, attachedSource)
         }
 
         override fun takeAll(source: ObjectSource<List<T>>) {
+            val attachedSource = source as AttachedObjectSource<List<T>>
+            attachedSource.owner.requires(this, attachedSource)
         }
     }
 }

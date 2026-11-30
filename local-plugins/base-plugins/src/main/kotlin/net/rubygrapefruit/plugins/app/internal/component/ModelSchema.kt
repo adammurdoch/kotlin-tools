@@ -29,7 +29,7 @@ inline fun <reified T : Any> ObjectSchema.project(): ObjectSource<T> {
     return project(T::class.java)
 }
 
-interface ObjectSource<T : Any> {
+interface ObjectSource<out T : Any> {
     fun <S : Any> map(map: (T) -> S): ObjectSource<S>
 }
 
@@ -104,7 +104,7 @@ object Schemas {
         }
 
         override fun <S : Any> project(type: Class<S>): ObjectSource<S> {
-            return CastingObjectSource(this)
+            return CastingObjectSource(this, type)
         }
 
         override fun <T : Any> requires(collection: DefaultObjectCollection<T>, source: AttachedObjectSource<*>) {
@@ -154,14 +154,16 @@ object Schemas {
         }
 
         fun start(project: Project) {
-            if (value == null) {
-                throw IllegalStateException("No root object registered for $project")
-            }
+            val value = value ?: throw IllegalStateException("No root object registered for $project")
+
             println("-> START $value")
             collections.visitCollections { collection, sources ->
-                println("  -> REALIZE $collection using $sources")
                 if (sources.isEmpty()) {
                     throw IllegalStateException("Don't know how to calculate the value of $collection in $project")
+                }
+                println("  -> REALIZE $collection using $sources")
+                for (source in sources) {
+                    println("    -> " + source.getFrom(value))
                 }
             }
         }
@@ -171,13 +173,29 @@ object Schemas {
         fun <T : Any> requires(collection: DefaultObjectCollection<T>, source: AttachedObjectSource<*>)
     }
 
-    private sealed interface AttachedObjectSource<T : Any> : ObjectSource<T> {
+    private sealed interface AttachedObjectSource<out T : Any> : ObjectSource<T> {
         val owner: ObjectSourceOwner
+
+        fun getFrom(root: Any): T
+
+        override fun <S : Any> map(map: (T) -> S): ObjectSource<S> {
+            return MappingObjectSource(owner, this, map)
+        }
     }
 
-    private class CastingObjectSource<T : Any>(override val owner: ObjectSourceOwner) : AttachedObjectSource<T> {
-        override fun <S : Any> map(map: (T) -> S): ObjectSource<S> {
-            return CastingObjectSource(owner)
+    private class CastingObjectSource<T : Any>(override val owner: ObjectSourceOwner, val type: Class<T>) : AttachedObjectSource<T> {
+        override fun getFrom(root: Any): T {
+            return type.cast(root)
+        }
+    }
+
+    private class MappingObjectSource<IN : Any, OUT : Any>(
+        override val owner: ObjectSourceOwner,
+        val source: AttachedObjectSource<IN>,
+        val map: (IN) -> OUT
+    ) : AttachedObjectSource<OUT> {
+        override fun getFrom(root: Any): OUT {
+            return map(source.getFrom(root))
         }
     }
 

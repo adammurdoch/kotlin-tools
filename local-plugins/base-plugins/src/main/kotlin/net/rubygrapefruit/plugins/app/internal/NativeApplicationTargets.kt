@@ -15,9 +15,9 @@ class NativeApplicationTargets(
     val common = DefaultPlatformContribution(commonMain, commonTest)
     private val osComponents = mutableMapOf<OperatingSystem, DefaultOperatingSystemTargetApplication>()
 
-    fun visitOtherPlatforms(visitor: (PlatformContribution) -> Unit) {
-        visitor(common)
-        // The others are registered via ComponentFactory
+    fun otherPlatforms(): List<PlatformContribution> {
+        // The others are registered via an ObjectSink
+        return listOf(common)
     }
 
     fun forOperatingSystem(operatingSystem: OperatingSystem): DefaultOperatingSystemTargetApplication {

@@ -5,7 +5,7 @@ package net.rubygrapefruit.plugins.app.internal
  */
 interface HasTargets {
     /**
-     * Visits platforms that have not been created using [net.rubygrapefruit.plugins.app.internal.component.ComponentFactory].
+     * Returns platforms that have not been registered already.
      */
-    fun visitOtherPlatforms(visitor: (PlatformContribution) -> Unit)
+    fun otherPlatforms(): List<PlatformContribution>
 }

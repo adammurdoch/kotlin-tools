@@ -43,5 +43,10 @@ class ComponentBasePlugin : Plugin<Project> {
     companion object {
         val schema = Schemas.create()
         val platformContributions = schema.root.collection<PlatformContribution>("platformContributions")
+        val sourceSets = schema.root.collection<HasDependencies>("sourceSets")
+
+        init {
+            sourceSets.takeAll(platformContributions.mapEach { it.main })
+        }
     }
 }

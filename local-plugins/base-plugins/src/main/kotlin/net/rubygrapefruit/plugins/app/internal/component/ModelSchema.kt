@@ -40,6 +40,8 @@ interface ObjectSink<in T : Any> {
 interface ObjectCollection<T : Any> {
     fun take(source: ObjectSource<T>)
     fun takeAll(source: ObjectSource<List<T>>)
+
+    fun <S : Any> mapEach(map: (T) -> S): ObjectSource<List<S>>
 }
 
 interface ModelType<in T : Any> {
@@ -66,76 +68,62 @@ object Schemas {
         return DefaultModelSchema(superSchemas.toList())
     }
 
-    private class DefaultModelSchema(val extends: List<DefaultModelSchema>) : ModelSchema, Collections {
+    private class DefaultModelSchema(val extends: List<DefaultModelSchema>) : ModelSchema, Routes {
         override val root: ObjectSchema
             field = DefaultObjectSchema()
 
-        private var flattened = false
+        private var allRoutes: List<Routing<*>>? = null
 
         override fun <T : Any> type(type: Class<T>): ModelType<T> {
             return DefaultModelType(type, this)
         }
 
-        fun visitOwnCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
-            root.visitOwnCollections(visitor)
+        override fun routes(): List<Routing<*>> {
+            if (allRoutes == null) {
+                allRoutes = extends.flatMap { it.ownRoutes() } + ownRoutes()
+            }
+            return allRoutes!!
         }
 
-        override fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
-            if (!flattened) {
-                for (schema in extends) {
-                    schema.visitOwnCollections { collection, sources ->
-                        root.addInherited(collection, sources)
-                    }
-                }
-                root.addOwn()
-                flattened = true
-            }
-            root.visitCollections(visitor)
+        fun ownRoutes(): List<Routing<*>> {
+            return root.routes()
         }
     }
 
     private class DefaultObjectSchema : ObjectSchema, ObjectSourceOwner {
-        private val sources = mutableMapOf<DefaultObjectCollection<*>, MutableList<AttachedObjectSource<*>>>()
-        private val inheritedSources = mutableMapOf<DefaultObjectCollection<*>, MutableList<AttachedObjectSource<*>>>()
+        private val collections = mutableListOf<DefaultObjectCollection<*>>()
+        private val routes = mutableListOf<Routing<*>>()
+        private var finalized = false
+
+        fun routes(): List<Routing<*>> {
+            finalized = true
+            return routes
+        }
 
         override fun <T : Any> collection(name: String, type: Class<T>): ObjectCollection<T> {
+            require(!finalized)
             val collection = DefaultObjectCollection<T>(name)
-            sources[collection] = mutableListOf()
+            collections.add(collection)
             return collection
         }
 
-        fun addInherited(collection: DefaultObjectCollection<*>, sources: List<AttachedObjectSource<*>>) {
-            inheritedSources.getOrPut(collection) { mutableListOf() }.addAll(sources)
-        }
-
-        fun addOwn() {
-            sources.forEach(::addInherited)
+        override fun <T : Any> route(routing: Routing<T>) {
+            require(!finalized)
+            routes.add(routing)
         }
 
         override fun <S : Any> project(type: Class<S>): ObjectSource<S> {
             return CastingObjectSource(this, type)
         }
-
-        override fun <T : Any> requires(collection: DefaultObjectCollection<T>, source: AttachedObjectSource<*>) {
-            sources.getOrPut(collection) { mutableListOf() }.add(source)
-        }
-
-        fun visitOwnCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
-            sources.forEach(visitor)
-        }
-
-        fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
-            inheritedSources.forEach(visitor)
-        }
     }
 
-    private interface Collections {
-        fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit)
+    private interface Routes {
+        fun routes(): List<Routing<*>>
     }
 
     private class DefaultModelType<in T : Any>(
         private val modelType: Class<T>,
-        private val collections: Collections
+        private val routes: Routes
     ) : ModelType<T>, TypeRegistrations {
         override fun isRegistered(type: Class<*>): Boolean {
             return modelType.isAssignableFrom(type)
@@ -143,7 +131,7 @@ object Schemas {
 
         override fun apply(project: Project): RootObject<T> {
             val registry = project.extensions.create("componentRegistry", ComponentRegistry::class.java, this)
-            val rootObject = DefaultRootObject<T>(registry, collections, project)
+            val rootObject = DefaultRootObject<T>(registry, routes, project)
             project.afterEvaluate {
                 rootObject.checkSet()
             }
@@ -153,7 +141,7 @@ object Schemas {
 
     private class DefaultRootObject<in T : Any>(
         private val componentRegistry: ComponentRegistry,
-        private val collections: Collections,
+        private val routes: Routes,
         private val project: Project
     ) : RootObject<T>, CollectionOwner {
         private val states = mutableMapOf<ObjectCollection<*>, CollectionState<*>>()
@@ -162,7 +150,7 @@ object Schemas {
         override fun register(value: T) {
             componentRegistry.register(value)
             this.value = value
-            start()
+            start(value)
         }
 
         override fun <T : Any> sink(collection: ObjectCollection<T>): ObjectSink<T> {
@@ -187,25 +175,12 @@ object Schemas {
             }
         }
 
-        private fun start() {
-            val value = value!!
+        private fun start(value: Any) {
             println("-> START $value")
-            collections.visitCollections { collection, sources ->
-                if (sources.isEmpty()) {
-                    throw IllegalStateException("Don't know how to calculate the value of $collection in $project")
-                }
-                println("  -> REALIZE $collection using $sources")
-                val state = stateFor(collection)
-                for (source in sources) {
-                    val contribution = source.getFrom(value)
-                    if (contribution is List<*>) {
-                        for (item in contribution) {
-                            state.registerAny(item)
-                        }
-                    } else {
-                        state.registerAny(contribution)
-                    }
-                }
+            for (routing in routes.routes()) {
+                println("  -> push value to ${routing.collection}")
+                val state = stateFor(routing.collection)
+                routing.addToCollectionUntyped(value, state)
             }
         }
     }
@@ -215,10 +190,6 @@ object Schemas {
     }
 
     private class CollectionState<T : Any>(val collection: ObjectCollection<T>, val owner: CollectionOwner) : ObjectSink<T> {
-        fun registerAny(value: Any?) {
-            register(value as T)
-        }
-
         override fun register(value: T) {
             println("  -> collection $collection add $value")
             owner.registerElement(value)
@@ -226,7 +197,7 @@ object Schemas {
     }
 
     private interface ObjectSourceOwner {
-        fun <T : Any> requires(collection: DefaultObjectCollection<T>, source: AttachedObjectSource<*>)
+        fun <T : Any> route(routing: Routing<T>)
     }
 
     private sealed interface AttachedObjectSource<out T : Any> : ObjectSource<T> {
@@ -255,19 +226,64 @@ object Schemas {
         }
     }
 
-    private class DefaultObjectCollection<T : Any>(val name: String) : ObjectCollection<T> {
+    private interface Routing<T : Any> {
+        val collection: ObjectCollection<T>
+
+        fun addToCollectionUntyped(value: Any, collection: CollectionState<*>) {
+            addToCollection(value as T, collection as CollectionState<T>)
+        }
+
+        /**
+         * Adds items to this collection based on the given value.
+         */
+        fun addToCollection(value: T, collection: CollectionState<T>)
+
+        class Take<T : Any>(val source: AttachedObjectSource<T>, override val collection: ObjectCollection<T>) : Routing<T> {
+            override fun addToCollection(value: T, collection: CollectionState<T>) {
+                val mapped = source.getFrom(value)
+                collection.register(mapped)
+            }
+        }
+
+        class TakeAll<T : Any>(val source: AttachedObjectSource<List<T>>, override val collection: ObjectCollection<T>) : Routing<T> {
+            override fun addToCollection(value: T, collection: CollectionState<T>) {
+                val mapped = source.getFrom(value)
+                for (item in mapped) {
+                    collection.register(item)
+                }
+            }
+        }
+    }
+
+    private class DefaultObjectCollection<T : Any>(val name: String) : ObjectCollection<T>, ObjectSourceOwner {
+        private val consumers = mutableListOf<Routing<*>>()
+
         override fun toString(): String {
             return "Collection($name)"
         }
 
         override fun take(source: ObjectSource<T>) {
             val attachedSource = source as AttachedObjectSource<T>
-            attachedSource.owner.requires(this, attachedSource)
+            attachedSource.owner.route(Routing.Take(attachedSource, this))
         }
 
         override fun takeAll(source: ObjectSource<List<T>>) {
             val attachedSource = source as AttachedObjectSource<List<T>>
-            attachedSource.owner.requires(this, attachedSource)
+            attachedSource.owner.route(Routing.TakeAll(attachedSource, this))
+        }
+
+        override fun <T : Any> route(routing: Routing<T>) {
+            consumers.add(routing)
+        }
+
+        override fun <S : Any> mapEach(map: (T) -> S): ObjectSource<List<S>> {
+            return MapEachObjectSource(this)
+        }
+    }
+
+    private class MapEachObjectSource<T : Any>(override val owner: ObjectSourceOwner) : AttachedObjectSource<List<T>> {
+        override fun getFrom(root: Any): List<T> {
+            return emptyList()
         }
     }
 }

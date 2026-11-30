@@ -145,7 +145,7 @@ open class ComponentRegistry(private val project: Project, private val registrat
 
     abstract class Rules<T : Any> {
         /**
-         * Initializes the target during project configuration. Applied to objects create via [ComponentFactory] or registered explicitly.
+         * Initializes the target during project configuration.
          * This is intended to be used when some plugin requires configuration to happen before project's afterEvaluate.
          *
          * Should prefer using [prepare].
@@ -326,13 +326,6 @@ open class ComponentRegistry(private val project: Project, private val registrat
                 action(sourceSet)
                 applyRulesToQueued()
             }
-        }
-    }
-
-    private class DefaultComponentFactory(private val consumer: (Any) -> Unit) : ComponentFactory {
-        override fun <T : Any> created(component: T): T {
-            consumer(component)
-            return component
         }
     }
 

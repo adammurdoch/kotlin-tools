@@ -45,11 +45,7 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
         val schema = Schemas.create(ComponentBasePlugin.schema)
 
         init {
-            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().map {
-                val targets = mutableListOf<PlatformContribution>()
-                it.visitOtherPlatforms(targets::add)
-                targets
-            })
+            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().map { it.otherPlatforms() })
         }
     }
 }

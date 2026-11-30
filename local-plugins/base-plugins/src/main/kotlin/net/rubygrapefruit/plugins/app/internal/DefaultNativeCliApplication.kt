@@ -20,8 +20,8 @@ abstract class DefaultNativeCliApplication @Inject constructor(
 
     override val distributionContainer = DistributionContainer(project.tasks, objects, providers)
 
-    override fun visitOtherPlatforms(visitor: (PlatformContribution) -> Unit) {
-        appTargets.visitOtherPlatforms(visitor)
+    override fun otherPlatforms(): List<PlatformContribution> {
+        return appTargets.otherPlatforms()
     }
 
     override fun macOS(config: NativeComponent<Dependencies>.() -> Unit) {

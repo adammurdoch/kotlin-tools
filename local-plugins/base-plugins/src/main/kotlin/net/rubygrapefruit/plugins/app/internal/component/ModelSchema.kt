@@ -33,6 +33,10 @@ interface ObjectSource<out T : Any> {
     fun <S : Any> map(map: (T) -> S): ObjectSource<S>
 }
 
+interface ObjectSink<in T : Any> {
+    fun register(value: T)
+}
+
 interface ObjectCollection<T : Any> {
     fun take(source: ObjectSource<T>)
     fun takeAll(source: ObjectSource<List<T>>)
@@ -42,8 +46,13 @@ interface ModelType<in T : Any> {
     fun apply(project: Project): RootObject<T>
 }
 
+/**
+ * The state for a specific project, with a single root object.
+ */
 interface RootObject<in T : Any> {
     fun register(value: T)
+
+    fun <T : Any> sink(collection: ObjectCollection<T>): ObjectSink<T>
 }
 
 object Schemas {
@@ -134,9 +143,9 @@ object Schemas {
 
         override fun apply(project: Project): RootObject<T> {
             val registry = project.extensions.create("componentRegistry", ComponentRegistry::class.java, this)
-            val rootObject = DefaultRootObject<T>(registry, collections)
+            val rootObject = DefaultRootObject<T>(registry, collections, project)
             project.afterEvaluate {
-                rootObject.start(project)
+                rootObject.checkSet()
             }
             return rootObject
         }
@@ -144,40 +153,75 @@ object Schemas {
 
     private class DefaultRootObject<in T : Any>(
         private val componentRegistry: ComponentRegistry,
-        private val collections: Collections
-    ) : RootObject<T> {
+        private val collections: Collections,
+        private val project: Project
+    ) : RootObject<T>, CollectionOwner {
+        private val states = mutableMapOf<ObjectCollection<*>, CollectionState<*>>()
         private var value: T? = null
 
         override fun register(value: T) {
             componentRegistry.register(value)
             this.value = value
+            start()
         }
 
-        fun start(project: Project) {
-            val value = value ?: throw IllegalStateException("No root object registered for $project")
+        override fun <T : Any> sink(collection: ObjectCollection<T>): ObjectSink<T> {
+            return stateFor(collection) as ObjectSink<T>
+        }
 
+        fun <T : Any> stateFor(collection: ObjectCollection<T>): CollectionState<*> {
+            return states.getOrPut(collection) { CollectionState(collection, this) }
+        }
+
+        fun checkSet() {
+            if (value == null) {
+                throw IllegalStateException("No root object registered for $project")
+            }
+        }
+
+        override fun registerElement(value: Any) {
+            // Don't register the root object as a descendent of itself
+            // This check is here because some root objects implement PlatformContribution and end up being used as the result
+            if (value != this.value) {
+                componentRegistry.registerNested(value)
+            }
+        }
+
+        private fun start() {
+            val value = value!!
             println("-> START $value")
             collections.visitCollections { collection, sources ->
                 if (sources.isEmpty()) {
                     throw IllegalStateException("Don't know how to calculate the value of $collection in $project")
                 }
                 println("  -> REALIZE $collection using $sources")
+                val state = stateFor(collection)
                 for (source in sources) {
                     val contribution = source.getFrom(value)
                     if (contribution is List<*>) {
                         for (item in contribution) {
-                            println("    -> $item")
-                            componentRegistry.registerNested(item as Any)
+                            state.registerAny(item)
                         }
                     } else {
-                        println("    -> $contribution")
-                        // This check is here because some root objects implement PlatformContribution and end up being used as the result
-                        if (contribution != value) {
-                            componentRegistry.registerNested(contribution)
-                        }
+                        state.registerAny(contribution)
                     }
                 }
             }
+        }
+    }
+
+    private interface CollectionOwner {
+        fun registerElement(value: Any)
+    }
+
+    private class CollectionState<T : Any>(val collection: ObjectCollection<T>, val owner: CollectionOwner) : ObjectSink<T> {
+        fun registerAny(value: Any?) {
+            register(value as T)
+        }
+
+        override fun register(value: T) {
+            println("  -> collection $collection add $value")
+            owner.registerElement(value)
         }
     }
 

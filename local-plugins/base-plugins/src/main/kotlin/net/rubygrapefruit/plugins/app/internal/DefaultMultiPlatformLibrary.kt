@@ -1,15 +1,15 @@
 package net.rubygrapefruit.plugins.app.internal
 
 import net.rubygrapefruit.plugins.app.*
-import net.rubygrapefruit.plugins.app.internal.component.ComponentFactory
 import net.rubygrapefruit.plugins.app.internal.component.MutableComponent
+import net.rubygrapefruit.plugins.app.internal.component.ObjectSink
 import org.gradle.api.model.ObjectFactory
 import javax.inject.Inject
 
 internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private val componentRegistry: MultiPlatformComponentRegistry,
     private val factory: ObjectFactory,
-    private val componentFactory: ComponentFactory
+    private val platforms: ObjectSink<PlatformContribution>
 ) : MultiPlatformLibrary, MutableComponent, HasTargets {
     private val commonSource = DefaultLibrarySourceSet("commonMain", generatedSource)
     private val commonTest = DefaultHasDependencies("commonTest")
@@ -60,7 +60,7 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private fun createDesktop(): DefaultNativeLibrary {
         if (desktop == null) {
             val lib = factory.newInstance(DefaultNativeLibrary::class.java, "desktopMain")
-            componentFactory.created(lib)
+            platforms.register(lib)
             desktop = lib
         }
         return desktop!!
@@ -69,7 +69,7 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private fun createJvm(): JvmLibrary {
         if (jvm == null) {
             val library = factory.newInstance(DefaultJvmLibrary::class.java, "jvmMain", "jvmTest")
-            componentFactory.created(library)
+            platforms.register(library)
             componentRegistry.jvm()
             jvm = library
         }
@@ -79,7 +79,7 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private fun createBrowser() {
         if (browser == null) {
             val library = DefaultBrowserLibrary()
-            componentFactory.created(library)
+            platforms.register(library)
             browser = library
         }
     }
@@ -87,7 +87,7 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private fun createForOS(operatingSystem: OperatingSystem): DefaultNativeLibrary {
         return osComponents.getOrPut(operatingSystem) {
             val library = factory.newInstance(DefaultOperatingSystemTargetLibrary::class.java, operatingSystem)
-            componentFactory.created(library)
+            platforms.register(library)
             componentRegistry.forOperatingSystem(operatingSystem)
             library
         }

@@ -10,10 +10,6 @@ open class ComponentRegistry(private val project: Project, private val registrat
     private val rules = RuleSet()
     private val context = DefaultContext(SourceSets(project), ::applyRules)
     private var main: Registration? = null
-    val factory: ComponentFactory = DefaultComponentFactory { value ->
-        require(main != null)
-        context.start(Registration(main, value))
-    }
 
     fun register(component: Any) {
         if (main != null) {

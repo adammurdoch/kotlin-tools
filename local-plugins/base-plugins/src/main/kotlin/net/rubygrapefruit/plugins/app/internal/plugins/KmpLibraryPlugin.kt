@@ -83,7 +83,7 @@ class KmpLibraryPlugin : Plugin<Project> {
                 DefaultMultiPlatformLibrary::class.java,
                 multiplatformComponents,
                 objects,
-                componentRegistry.factory
+                root.sink(ComponentBasePlugin.platformContributions)
             ) as DefaultMultiPlatformLibrary
             root.register(lib)
         }

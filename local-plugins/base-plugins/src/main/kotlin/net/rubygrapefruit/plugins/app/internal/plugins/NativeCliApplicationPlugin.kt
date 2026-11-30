@@ -59,7 +59,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                 "application",
                 DefaultNativeCliApplication::class.java,
                 multiplatformComponents,
-                componentRegistry.factory
+                root.sink(ComponentBasePlugin.platformContributions)
             )
             root.register(app)
         }

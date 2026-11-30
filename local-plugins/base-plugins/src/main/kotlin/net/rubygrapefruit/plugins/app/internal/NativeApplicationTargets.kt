@@ -1,13 +1,13 @@
 package net.rubygrapefruit.plugins.app.internal
 
-import net.rubygrapefruit.plugins.app.internal.component.ComponentFactory
+import net.rubygrapefruit.plugins.app.internal.component.ObjectSink
 import org.gradle.api.file.Directory
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.SetProperty
 
 class NativeApplicationTargets(
     private val objects: ObjectFactory,
-    private val componentFactory: ComponentFactory,
+    private val platforms: ObjectSink<PlatformContribution>,
     generatedSource: SetProperty<Directory>
 ) {
     private val commonMain = DefaultSourceSet("commonMain", generatedSource)
@@ -23,7 +23,8 @@ class NativeApplicationTargets(
     fun forOperatingSystem(operatingSystem: OperatingSystem): DefaultOperatingSystemTargetApplication {
         return osComponents.getOrPut(operatingSystem) {
             val component = objects.newInstance(DefaultOperatingSystemTargetApplication::class.java, operatingSystem)
-            componentFactory.created(component)
+            platforms.register(component)
+            component
         }
     }
 }

@@ -48,35 +48,59 @@ interface RootObject<in T : Any> {
 
 object Schemas {
     fun create(vararg extends: ModelSchema): ModelSchema {
-        return DefaultModelSchema(extends.filterIsInstance<DefaultModelSchema>())
+        val superSchemas = mutableSetOf<DefaultModelSchema>()
+        for (schema in extends) {
+            val schemaInternal = schema as DefaultModelSchema
+            superSchemas.addAll(schemaInternal.extends)
+            superSchemas.add(schemaInternal)
+        }
+        return DefaultModelSchema(superSchemas.toList())
     }
 
     private class DefaultModelSchema(val extends: List<DefaultModelSchema>) : ModelSchema, Collections {
         override val root: ObjectSchema
             field = DefaultObjectSchema()
 
+        private var flattened = false
+
         override fun <T : Any> type(type: Class<T>): ModelType<T> {
             return DefaultModelType(type, this)
         }
 
+        fun visitOwnCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
+            root.visitOwnCollections(visitor)
+        }
+
         override fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
-            for (schema in extends) {
-                schema.visitCollections { collection, sources ->
-                    root.visitWithSources(collection, sources, visitor)
+            if (!flattened) {
+                for (schema in extends) {
+                    schema.visitOwnCollections { collection, sources ->
+                        root.addInherited(collection, sources)
+                    }
                 }
+                root.addOwn()
+                flattened = true
             }
             root.visitCollections(visitor)
         }
     }
 
     private class DefaultObjectSchema : ObjectSchema, ObjectSourceOwner {
-        private val collections = mutableListOf<DefaultObjectCollection<*>>()
         private val sources = mutableMapOf<DefaultObjectCollection<*>, MutableList<AttachedObjectSource<*>>>()
+        private val inheritedSources = mutableMapOf<DefaultObjectCollection<*>, MutableList<AttachedObjectSource<*>>>()
 
         override fun <T : Any> collection(name: String, type: Class<T>): ObjectCollection<T> {
             val collection = DefaultObjectCollection<T>(name)
-            collections.add(collection)
+            sources[collection] = mutableListOf()
             return collection
+        }
+
+        fun addInherited(collection: DefaultObjectCollection<*>, sources: List<AttachedObjectSource<*>>) {
+            inheritedSources.getOrPut(collection) { mutableListOf() }.addAll(sources)
+        }
+
+        fun addOwn() {
+            sources.forEach(::addInherited)
         }
 
         override fun <S : Any> project(type: Class<S>): ObjectSource<S> {
@@ -87,23 +111,12 @@ object Schemas {
             sources.getOrPut(collection) { mutableListOf() }.add(source)
         }
 
-        fun visitWithSources(
-            collection: DefaultObjectCollection<*>,
-            sources: List<AttachedObjectSource<*>>,
-            visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit
-        ) {
-            val ownSources = this.sources.get(collection)
-            if (ownSources == null) {
-                visitor(collection, sources)
-            } else {
-                visitor(collection, sources + ownSources)
-            }
+        fun visitOwnCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
+            sources.forEach(visitor)
         }
 
         fun visitCollections(visitor: (DefaultObjectCollection<*>, List<AttachedObjectSource<*>>) -> Unit) {
-            for (collection in collections) {
-                visitor(collection, sources.getOrDefault(collection, emptyList()))
-            }
+            inheritedSources.forEach(visitor)
         }
     }
 
@@ -121,21 +134,34 @@ object Schemas {
 
         override fun apply(project: Project): RootObject<T> {
             val registry = project.extensions.create("componentRegistry", ComponentRegistry::class.java, this)
-            return DefaultRootObject(registry, project, collections)
+            val rootObject = DefaultRootObject<T>(registry, collections)
+            project.afterEvaluate {
+                rootObject.start(project)
+            }
+            return rootObject
         }
     }
 
     private class DefaultRootObject<in T : Any>(
         private val componentRegistry: ComponentRegistry,
-        private val project: Project,
         private val collections: Collections
     ) : RootObject<T> {
+        private var value: T? = null
+
         override fun register(value: T) {
             componentRegistry.register(value)
-            project.afterEvaluate {
-                println("-> START $value")
-                collections.visitCollections { collection, sources ->
-                    println("  -> REALIZE $collection using $sources")
+            this.value = value
+        }
+
+        fun start(project: Project) {
+            if (value == null) {
+                throw IllegalStateException("No root object registered for $project")
+            }
+            println("-> START $value")
+            collections.visitCollections { collection, sources ->
+                println("  -> REALIZE $collection using $sources")
+                if (sources.isEmpty()) {
+                    throw IllegalStateException("Don't know how to calculate the value of $collection in $project")
                 }
             }
         }

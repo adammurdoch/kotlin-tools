@@ -2,6 +2,8 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.MutableComponent
+import net.rubygrapefruit.plugins.app.internal.component.Schemas
+import net.rubygrapefruit.plugins.app.internal.component.project
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -44,6 +46,18 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
                     }
                 }
             }
+        }
+    }
+
+    companion object {
+        val schema = Schemas.create(ComponentBasePlugin.schema)
+
+        init {
+            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().map {
+                val targets = mutableListOf<PlatformContribution>()
+                it.visitOtherPlatforms(targets::add)
+                targets
+            })
         }
     }
 }

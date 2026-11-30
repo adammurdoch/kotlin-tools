@@ -91,15 +91,7 @@ class KmpLibraryPlugin : Plugin<Project> {
     }
 
     companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val schema = Schemas.create(ComponentBasePlugin.schema, MultiPlatformComponentBasePlugin.schema)
         val type = schema.type<MultiPlatformLibrary>()
-
-        init {
-            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().map {
-                val targets = mutableListOf<PlatformContribution>()
-                it.visitOtherPlatforms(targets::add)
-                targets
-            })
-        }
     }
 }

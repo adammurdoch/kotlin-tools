@@ -19,7 +19,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 class JvmUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            type.apply(project)
+            val root = type.apply(project)
 
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(EmbeddedJvmLauncherPlugin::class.java)
@@ -97,12 +97,12 @@ class JvmUiApplicationPlugin : Plugin<Project> {
             }
 
             val app = extensions.create("application", DefaultJvmUiApplication::class.java)
-            componentRegistry.register(app)
+            root.register(app)
         }
     }
 
     companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
         val type = schema.type<JvmUiApplication>()
     }
 }

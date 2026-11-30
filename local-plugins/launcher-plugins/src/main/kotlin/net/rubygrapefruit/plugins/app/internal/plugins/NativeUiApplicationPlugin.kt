@@ -18,7 +18,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
 
-            type.apply(project)
+            val root = type.apply(project)
 
             plugins.apply(UiApplicationBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
@@ -74,12 +74,12 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             }
 
             val app = extensions.create(NativeUIApplication::class.java, "application", DefaultNativeUiApplication::class.java, componentRegistry.factory)
-            componentRegistry.register(app)
+            root.register(app)
         }
     }
 
     companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val schema = Schemas.create(ComponentBasePlugin.schema, MultiPlatformComponentBasePlugin.schema)
         val type = schema.type<NativeUIApplication>()
     }
 }

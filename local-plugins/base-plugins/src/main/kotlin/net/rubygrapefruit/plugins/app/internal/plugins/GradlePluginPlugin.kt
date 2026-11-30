@@ -45,11 +45,7 @@ class GradlePluginPlugin : Plugin<Project> {
     }
 
     companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
         val type = schema.type<PluginBundle>()
-
-        init {
-            ComponentBasePlugin.platformContributions.take(schema.root.project<PlatformContribution>())
-        }
     }
 }

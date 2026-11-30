@@ -6,7 +6,6 @@ import net.rubygrapefruit.plugins.app.internal.DefaultTopLevelJvmLibrary
 import net.rubygrapefruit.plugins.app.internal.JvmModuleRegistry
 import net.rubygrapefruit.plugins.app.internal.component.Schemas
 import net.rubygrapefruit.plugins.app.internal.component.type
-import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.SourceSetContainer
@@ -19,7 +18,7 @@ class JvmLibraryPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.jvm")
             plugins.apply(LibraryBasePlugin::class.java)
 
-            type.apply(project)
+            val root = type.apply(project)
 
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
@@ -31,7 +30,7 @@ class JvmLibraryPlugin : Plugin<Project> {
                 "main",
                 "test"
             ) as DefaultJvmLibrary
-            componentRegistry.register(lib)
+            root.register(lib)
 
             JvmComponentBasePlugin.addApiConstraints(this, "api")
 
@@ -55,7 +54,7 @@ class JvmLibraryPlugin : Plugin<Project> {
     }
 
     companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
         val type = schema.type<JvmLibrary>()
     }
 }

@@ -16,7 +16,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         with(target) {
-            type.apply(project)
+            val root = type.apply(project)
 
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
@@ -84,12 +84,12 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             }
 
             val app = extensions.create(JvmCliApplication::class.java, "application", DefaultJvmCliApplication::class.java)
-            componentRegistry.register(app)
+            root.register(app)
         }
     }
 
     companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema)
+        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
         val type = schema.type<JvmCliApplication>()
     }
 }

@@ -49,7 +49,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            ComponentBasePlugin.start(project) { platformContributions ->
+            MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 extensions.create(
                     NativeCliApplication::class.java,
                     "application",

@@ -3,7 +3,10 @@ package net.rubygrapefruit.plugins.app.internal
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-class MultiPlatformContributions(private val kotlin: KotlinMultiplatformExtension, private val consumer: Consumer<PlatformContribution>) : Consumer<PlatformContribution> {
+class MultiPlatformContributions(
+    private val kotlin: KotlinMultiplatformExtension,
+    private val platformContributions: Consumer<PlatformContribution>
+) : Consumer<PlatformContribution> {
     override fun register(value: PlatformContribution) {
         // Declare the Kotlin targets eagerly at configuration time, so that tasks, source sets, etc. are created
         when (value) {
@@ -41,6 +44,6 @@ class MultiPlatformContributions(private val kotlin: KotlinMultiplatformExtensio
             }
         }
 
-        consumer.register(value)
+        platformContributions.register(value)
     }
 }

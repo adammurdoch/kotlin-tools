@@ -15,6 +15,14 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
                     multiplatformComponents.createSourceSets()
                 }
             }
+
+            componentRegistry.each<HasOsTarget> {
+                derive { component ->
+                    for (target in component.machines) {
+                        register(target)
+                    }
+                }
+            }
         }
     }
 

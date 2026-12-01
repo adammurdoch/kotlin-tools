@@ -61,7 +61,6 @@ class JvmComponentBasePlugin : Plugin<Project> {
 
             componentRegistry.each<DefaultJvmLibrary> {
                 initialize { library ->
-                    library.module.name.convention(toModuleName(project.name))
                     library.targetJvmVersion.convention(Versions.libs.jvm.version)
                 }
             }

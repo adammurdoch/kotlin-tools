@@ -19,7 +19,6 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
             componentRegistry.each<MutableJvmApplication> {
                 initialize { app ->
-                    app.module.name.convention(app.appName.map(::toModuleName))
                     app.targetJvmVersion.convention(Versions.apps.jvm.version)
                 }
 

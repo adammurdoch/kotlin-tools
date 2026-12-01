@@ -7,5 +7,5 @@ interface HasTargets {
     /**
      * Returns platforms that have not been registered already.
      */
-    fun otherPlatforms(): List<PlatformContribution>
+    val otherPlatforms: List<PlatformContribution>
 }

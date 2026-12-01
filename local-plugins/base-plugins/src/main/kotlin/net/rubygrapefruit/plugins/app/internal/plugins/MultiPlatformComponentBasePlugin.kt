@@ -21,15 +21,12 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
     companion object {
         val schema = Schemas.create(ComponentBasePlugin.schema)
         val machineTargets = schema.root.collection<HasMachineTarget>("machineTargets")
+        val browserTargets = schema.root.collection<HasBrowserTarget>("browserTargets")
 
         init {
-            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().stream { it.otherPlatforms() })
+            ComponentBasePlugin.platformContributions.takeAll(schema.root.project<HasTargets>().stream { it.otherPlatforms })
 
-            machineTargets.takeAll(ComponentBasePlugin.platformContributions.filter<HasOsTarget>().flatMap { platform ->
-                val targets = mutableListOf<HasMachineTarget>()
-                platform.visitTargets(targets::add)
-                targets
-            })
+            machineTargets.takeAll(ComponentBasePlugin.platformContributions.filter<HasOsTarget>().flatMap { it.machines })
 
             machineTargets.applyToProject { target ->
                 // Declare the Kotlin targets eagerly at configuration time, so that these are in the appropriate state to allow
@@ -44,6 +41,18 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
                     LinuxX64 -> kotlin.linuxX64()
                     LinuxArm64 -> kotlin.linuxArm64()
                     WindowsX64 -> kotlin.mingwX64()
+                }
+            }
+
+            browserTargets.takeAll(ComponentBasePlugin.platformContributions.filter<HasBrowserTarget>())
+
+            browserTargets.applyToProject {
+                kotlin.js {
+                    browser {
+                        testTask { task ->
+                            task.useMocha()
+                        }
+                    }
                 }
             }
         }

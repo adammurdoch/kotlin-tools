@@ -22,10 +22,9 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     val module: JvmModule
         get() = createJvm().module
 
-    override fun otherPlatforms(): List<PlatformContribution> {
+    override val otherPlatforms: List<PlatformContribution>
         // The others are registered via an ObjectSink
-        return listOf(common)
-    }
+        get() = listOf(common)
 
     override fun jvm(config: JvmLibrary.() -> Unit) {
         createJvm().config()

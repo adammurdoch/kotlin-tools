@@ -26,9 +26,9 @@ open class ComponentRegistry(private val project: Project, private val registrat
         }
     }
 
-    fun registerNested(component: Any) {
+    fun registerNestedIfNotAlready(component: Any) {
         require(main != null)
-        context.start(Registration(main, component))
+        context.startIfNotRegistered(Registration(main, component))
     }
 
     fun <T : Any> each(type: KClass<T>, action: Rules<T>.() -> Unit) {
@@ -275,6 +275,12 @@ open class ComponentRegistry(private val project: Project, private val registrat
         fun start(registration: Registration) {
             register(registration)
             applyRulesToQueued()
+        }
+
+        fun startIfNotRegistered(registration: Registration) {
+            if (!all.contains(registration.value)) {
+                start(registration)
+            }
         }
 
         fun realizeAll() {

@@ -17,9 +17,8 @@ abstract class DefaultNativeUiApplication @Inject constructor(
 ) : DefaultUiApplication(objects, providers, project), NativeUIApplication, MutableMultiPlatformApplication, HasTargets {
     private val appTargets = NativeApplicationTargets(objects, platforms, generatedSource)
 
-    override fun otherPlatforms(): List<PlatformContribution> {
-        return appTargets.otherPlatforms()
-    }
+    override val otherPlatforms: List<PlatformContribution>
+        get() = appTargets.otherPlatforms()
 
     override fun macOS(config: NativeComponent<Dependencies>.() -> Unit) {
         appTargets.forOperatingSystem(OperatingSystem.MacOS).config()

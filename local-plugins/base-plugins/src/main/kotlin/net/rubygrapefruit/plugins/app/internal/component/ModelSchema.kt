@@ -204,17 +204,11 @@ object Schemas {
 
         override fun <T : Any> registerElement(value: T, action: Project.(T) -> Unit) {
             project.action(value)
-            // Don't register the root object as a descendent of itself
-            // This check is here because some root objects implement PlatformContribution and end up being used as the result
-            if (value != this.value) {
-                componentRegistry.registerNested(value)
-            }
+            componentRegistry.registerNestedIfNotAlready(value)
         }
 
         private fun start(value: Any) {
-            println("-> START $value")
             for (routing in routes.routes()) {
-                println("  -> push root to ${routing.collection}")
                 val state = stateFor(routing.collection)
                 routing.addToCollectionUntyped(value, state)
             }
@@ -232,10 +226,8 @@ object Schemas {
      */
     private class CollectionState<T : Any>(val collection: DefaultObjectCollection<T>, val owner: CollectionOwner) : ObjectSink<T> {
         override fun register(value: T) {
-            println("  -> collection $collection add $value")
             owner.registerElement(value, collection.projectAction)
             for (routing in collection.routes) {
-                println("  -> push from $collection to ${routing.collection}")
                 routing.addToCollectionUntyped(value, owner.stateFor(routing.collection))
             }
         }

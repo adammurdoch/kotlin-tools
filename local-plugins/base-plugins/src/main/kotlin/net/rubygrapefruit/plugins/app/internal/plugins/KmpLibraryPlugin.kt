@@ -65,18 +65,6 @@ class KmpLibraryPlugin : Plugin<Project> {
                 }
             }
 
-            componentRegistry.each<DefaultBrowserLibrary> {
-                derive { _ ->
-                    kotlin.js {
-                        browser {
-                            testTask { task ->
-                                task.useMocha()
-                            }
-                        }
-                    }
-                }
-            }
-
             val lib = extensions.create(
                 MultiPlatformLibrary::class.java,
                 "library",

@@ -6,5 +6,5 @@ package net.rubygrapefruit.plugins.app.internal
 interface HasOsTarget {
     val target: OperatingSystem
 
-    fun visitTargets(visitor: (HasMachineTarget) -> Unit)
+    val machines: List<HasMachineTarget>
 }

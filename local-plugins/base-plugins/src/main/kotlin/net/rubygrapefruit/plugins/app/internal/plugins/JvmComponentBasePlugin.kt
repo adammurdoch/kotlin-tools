@@ -39,10 +39,17 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
+        fun initializeJvmTarget(project: Project, consumer: Consumer<PlatformContribution>): Consumer<PlatformContribution> {
+            return consumer.forEach<HasJvmTarget, _> { target ->
+                target.module.name.convention(toModuleName(project.name))
+            }
+        }
+
         fun start(project: Project, factory: () -> PlatformContribution) {
             ComponentBasePlugin.start(project) { platformContributions ->
+                val initializing = initializeJvmTarget(project, platformContributions)
                 val product = factory()
-                platformContributions.register(product)
+                initializing.register(product)
                 product
             }
         }

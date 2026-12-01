@@ -13,8 +13,8 @@ class JvmApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.jvm")
-            plugins.apply(ApplicationBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(ApplicationBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
 
             componentRegistry.each<MutableJvmApplication> {

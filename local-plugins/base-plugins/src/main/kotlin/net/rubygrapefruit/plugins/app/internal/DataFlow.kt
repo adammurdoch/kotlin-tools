@@ -13,6 +13,18 @@ interface Consumer<in T : Any> {
         }
     }
 
+    fun <S> forEach(type: Class<S>, action: (S) -> Unit): Consumer<T> {
+        val self = this
+        return object : Consumer<T> {
+            override fun register(value: T) {
+                if (type.isInstance(value)) {
+                    action(type.cast(value))
+                }
+                self.register(value)
+            }
+        }
+    }
+
     object NoOp : Consumer<Any> {
         override fun register(value: Any) {
         }
@@ -23,12 +35,14 @@ interface Consumer<in T : Any> {
     }
 }
 
+inline fun <reified S : Any, T : Any> Consumer<T>.forEach(noinline action: (S) -> Unit): Consumer<T> = forEach(S::class.java, action)
+
 interface Producer<out T : Any> {
     fun forEach(consumer: Consumer<T>)
 }
 
 class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {
-    private var values: MutableList<T>? = mutableListOf<T>()
+    private var values: MutableList<T>? = mutableListOf()
     private var consumer: Consumer<T> = Consumer.NoOp
 
     override fun forEach(consumer: Consumer<T>) {

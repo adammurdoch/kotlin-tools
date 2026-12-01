@@ -3,7 +3,6 @@ package net.rubygrapefruit.plugins.app
 import org.gradle.api.file.Directory
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
-import org.gradle.api.tasks.Nested
 
 interface JvmComponent<D : Dependencies> {
     /**
@@ -14,7 +13,6 @@ interface JvmComponent<D : Dependencies> {
     /**
      * The Java module for this component.
      */
-    @get:Nested
     val module: JvmModule
 
     /**

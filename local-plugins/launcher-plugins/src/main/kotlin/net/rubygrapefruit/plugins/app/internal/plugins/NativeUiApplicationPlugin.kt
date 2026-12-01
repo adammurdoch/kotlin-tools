@@ -4,8 +4,6 @@ import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeUIApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.Schemas
-import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -17,11 +15,8 @@ class NativeUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
-
-            val root = type.apply(project)
-
-            plugins.apply(UiApplicationBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(UiApplicationBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
 
@@ -73,18 +68,14 @@ class NativeUiApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create(
-                NativeUIApplication::class.java,
-                "application",
-                DefaultNativeUiApplication::class.java,
-                root.sink(ComponentBasePlugin.platformContributions)
-            )
-            root.register(app)
+            MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
+                extensions.create(
+                    NativeUIApplication::class.java,
+                    "application",
+                    DefaultNativeUiApplication::class.java,
+                    platformContributions
+                )
+            }
         }
-    }
-
-    companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema, MultiPlatformComponentBasePlugin.schema)
-        val type = schema.type<NativeUIApplication>()
     }
 }

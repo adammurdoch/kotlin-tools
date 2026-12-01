@@ -21,7 +21,9 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
     companion object {
         fun start(project: Project, factory: (Consumer<PlatformContribution>) -> Any) {
             ComponentBasePlugin.start(project) { platformContributions ->
-                factory(MultiPlatformContributions(project.kotlin, platformContributions))
+                val initializing = JvmComponentBasePlugin.initializeJvmTarget(project, platformContributions)
+                val declaring = MultiPlatformContributions(project.kotlin, initializing)
+                factory(declaring)
             }
         }
     }

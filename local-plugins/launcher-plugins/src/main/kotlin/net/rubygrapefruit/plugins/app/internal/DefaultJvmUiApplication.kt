@@ -1,6 +1,7 @@
 package net.rubygrapefruit.plugins.app.internal
 
 import net.rubygrapefruit.plugins.app.Dependencies
+import net.rubygrapefruit.plugins.app.JvmModule
 import net.rubygrapefruit.plugins.app.JvmUiApplication
 import net.rubygrapefruit.plugins.app.extensions.ProductComposition
 import org.gradle.api.Project
@@ -9,6 +10,7 @@ import org.gradle.api.file.Directory
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Provider
 import org.gradle.api.provider.ProviderFactory
+import org.gradle.api.tasks.Nested
 import javax.inject.Inject
 
 abstract class DefaultJvmUiApplication @Inject constructor(
@@ -21,6 +23,9 @@ abstract class DefaultJvmUiApplication @Inject constructor(
     override val test: HasDependencies = DefaultHasDependencies("test")
     override val runtimeModulePath: ConfigurableFileCollection = objects.fileCollection()
     private val composition = JvmTargetComposition()
+
+    @get:Nested
+    abstract override val module: JvmModule
 
     override val kspConfigurationName: String
         get() = "ksp"

@@ -1,11 +1,8 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
-import net.rubygrapefruit.plugins.app.JvmUiApplication
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.Schemas
-import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherConf
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeUiLauncher
@@ -19,8 +16,6 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 class JvmUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            val root = type.apply(project)
-
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(EmbeddedJvmLauncherPlugin::class.java)
             plugins.apply(UiApplicationBasePlugin::class.java)
@@ -96,13 +91,9 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create("application", DefaultJvmUiApplication::class.java)
-            root.register(app)
+            JvmComponentBasePlugin.start(project) {
+                extensions.create("application", DefaultJvmUiApplication::class.java)
+            }
         }
-    }
-
-    companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
-        val type = schema.type<JvmUiApplication>()
     }
 }

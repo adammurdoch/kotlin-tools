@@ -1,15 +1,20 @@
 package net.rubygrapefruit.plugins.app.internal
 
+import net.rubygrapefruit.plugins.app.JvmModule
 import net.rubygrapefruit.plugins.app.LibraryDependencies
 import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.internal.component.MutableComponent
 import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Nested
 import org.gradle.plugin.devel.GradlePluginDevelopmentExtension
 
 internal abstract class DefaultPluginBundle(
     private val pluginDevExtension: GradlePluginDevelopmentExtension
 ) : PluginBundle, MutableComponent, TopLevelJvmComponent, PlatformContribution {
     abstract override val targetJvmVersion: Property<Int>
+
+    @get:Nested
+    abstract override val module: JvmModule
 
     override val main = DefaultLibrarySourceSet("main", generatedSource)
 

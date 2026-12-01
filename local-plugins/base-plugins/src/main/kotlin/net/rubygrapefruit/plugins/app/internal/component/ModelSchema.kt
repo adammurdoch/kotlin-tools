@@ -15,6 +15,18 @@ inline fun <reified T : Any> ModelSchema.type(): ModelType<T> {
     return type(T::class.java)
 }
 
+interface ObjectSource<out T : Any> {
+    fun <S : Any> stream(map: (T) -> List<S>): ObjectStream<S>
+}
+
+interface ObjectStream<out T : Any> {
+    fun <S : Any> flatMap(map: (T) -> List<S>): ObjectStream<S>
+}
+
+interface ObjectSink<in T : Any> {
+    fun register(value: T)
+}
+
 interface ObjectSchema {
     fun <T : Any> collection(name: String, type: Class<T>): ObjectCollection<T>
 
@@ -29,21 +41,21 @@ inline fun <reified T : Any> ObjectSchema.project(): ObjectSource<T> {
     return project(T::class.java)
 }
 
-interface ObjectSource<out T : Any> {
-    fun <S : Any> stream(map: (T) -> List<S>): ObjectStream<S>
-}
-
-interface ObjectStream<out T : Any>
-
-interface ObjectSink<in T : Any> {
-    fun register(value: T)
-}
-
 interface ObjectCollection<T : Any> {
     fun take(source: ObjectSource<T>)
     fun takeAll(source: ObjectStream<T>)
 
+    /**
+     * Action is eagerly executed for each element in the collection
+     */
+    fun applyToProject(action: Project.(T) -> Unit)
+
     fun <S : Any> mapEach(map: (T) -> S): ObjectStream<S>
+    fun <S : Any> filter(type: Class<S>): ObjectStream<S>
+}
+
+inline fun <reified T : Any> ObjectCollection<*>.filter(): ObjectStream<T> {
+    return filter(T::class.java)
 }
 
 interface ModelType<in T : Any> {
@@ -74,6 +86,7 @@ object Schemas {
         override val root: ObjectSchema
             field = DefaultObjectSchema()
 
+        // All routes that consume the root object, including inherited routes
         private var allRoutes: List<Routing<*>>? = null
 
         override fun <T : Any> type(type: Class<T>): ModelType<T> {
@@ -82,13 +95,29 @@ object Schemas {
 
         override fun routes(): List<Routing<*>> {
             if (allRoutes == null) {
-                allRoutes = extends.flatMap { it.ownRoutes() } + ownRoutes()
+                val allSchemas = extends + this
+                val allRoutes = allSchemas.flatMap { it.ownRoutes() }
+                val allCollections = allSchemas.flatMap { it.ownCollections() }
+                for (collection in allCollections) {
+                    if (allRoutes.find { it.collection == collection } != null) {
+                        continue
+                    }
+                    if (allCollections.find { it.routes.find { it.collection == collection } != null } != null) {
+                        continue
+                    }
+                    throw IllegalStateException("Don't know how to calculate the values of $collection")
+                }
+                this.allRoutes = allRoutes
             }
             return allRoutes!!
         }
 
         fun ownRoutes(): List<Routing<*>> {
             return root.routes()
+        }
+
+        fun ownCollections(): List<DefaultObjectCollection<*>> {
+            return root.collections()
         }
     }
 
@@ -100,6 +129,10 @@ object Schemas {
         fun routes(): List<Routing<*>> {
             finalized = true
             return routes
+        }
+
+        fun collections(): List<DefaultObjectCollection<*>> {
+            return collections
         }
 
         override fun <T : Any> collection(name: String, type: Class<T>): ObjectCollection<T> {
@@ -115,7 +148,7 @@ object Schemas {
         }
 
         override fun <S : Any> project(type: Class<S>): ObjectSource<S> {
-            return CastingObjectSource(this, type)
+            return CastingSource(this, type)
         }
     }
 
@@ -156,7 +189,7 @@ object Schemas {
         }
 
         override fun <T : Any> sink(collection: ObjectCollection<T>): ObjectSink<T> {
-            return stateFor(collection as DefaultObjectCollection) as ObjectSink<T>
+            return stateFor(collection as DefaultObjectCollection<*>) as ObjectSink<T>
         }
 
         override fun <T : Any> stateFor(collection: DefaultObjectCollection<T>): CollectionState<T> {
@@ -169,7 +202,8 @@ object Schemas {
             }
         }
 
-        override fun registerElement(value: Any) {
+        override fun <T : Any> registerElement(value: T, action: Project.(T) -> Unit) {
+            project.action(value)
             // Don't register the root object as a descendent of itself
             // This check is here because some root objects implement PlatformContribution and end up being used as the result
             if (value != this.value) {
@@ -188,17 +222,20 @@ object Schemas {
     }
 
     private interface CollectionOwner {
-        fun registerElement(value: Any)
+        fun <T : Any> registerElement(value: T, action: Project.(T) -> Unit)
 
         fun <T : Any> stateFor(collection: DefaultObjectCollection<T>): CollectionState<T>
     }
 
+    /**
+     * Per object tree state
+     */
     private class CollectionState<T : Any>(val collection: DefaultObjectCollection<T>, val owner: CollectionOwner) : ObjectSink<T> {
         override fun register(value: T) {
             println("  -> collection $collection add $value")
-            owner.registerElement(value)
+            owner.registerElement(value, collection.projectAction)
             for (routing in collection.routes) {
-                println("  -> push from $collection to ${routing.collection} using $routing")
+                println("  -> push from $collection to ${routing.collection}")
                 routing.addToCollectionUntyped(value, owner.stateFor(routing.collection))
             }
         }
@@ -214,23 +251,27 @@ object Schemas {
         fun getFrom(root: Any): T
     }
 
-    private sealed interface AttachedObjectStream<out T : Any> : ObjectStream<T> {
-        val owner: ObjectSourceOwner
-
-        fun getFrom(root: Any): List<T>
-    }
-
-    private class CastingObjectSource<T : Any>(override val owner: ObjectSourceOwner, val type: Class<T>) : AttachedObjectSource<T> {
+    private class CastingSource<T : Any>(override val owner: ObjectSourceOwner, val type: Class<T>) : AttachedObjectSource<T> {
         override fun getFrom(root: Any): T {
             return type.cast(root)
         }
 
         override fun <S : Any> stream(map: (T) -> List<S>): ObjectStream<S> {
-            return MappingObjectStream(owner, this, map)
+            return MapValueToCollectionStream(owner, this, map)
         }
     }
 
-    private class MappingObjectStream<IN : Any, OUT : Any>(
+    private sealed interface AttachedObjectStream<out T : Any> : ObjectStream<T> {
+        val owner: ObjectSourceOwner
+
+        fun getFrom(root: Any): List<T>
+
+        override fun <S : Any> flatMap(map: (T) -> List<S>): ObjectStream<S> {
+            return FlatMapStream(owner, this, map)
+        }
+    }
+
+    private class MapValueToCollectionStream<IN : Any, OUT : Any>(
         override val owner: ObjectSourceOwner,
         val source: AttachedObjectSource<IN>,
         val map: (IN) -> List<OUT>
@@ -240,13 +281,33 @@ object Schemas {
         }
     }
 
-    private class MapEachObjectSource<IN : Any, OUT : Any>(override val owner: ObjectSourceOwner, val map: (IN) -> OUT) : AttachedObjectStream<OUT> {
+    private class FlatMapStream<IN : Any, OUT : Any>(override val owner: ObjectSourceOwner, val source: AttachedObjectStream<IN>, val map: (IN) -> List<OUT>) :
+        AttachedObjectStream<OUT> {
+        override fun getFrom(root: Any): List<OUT> {
+            return source.getFrom(root).flatMap(map)
+        }
+    }
+
+    private class MapEachStream<IN : Any, OUT : Any>(override val owner: ObjectSourceOwner, val map: (IN) -> OUT) : AttachedObjectStream<OUT> {
         override fun getFrom(root: Any): List<OUT> {
             return listOf(map(root as IN))
         }
     }
 
+    private class FilterEachStream<OUT : Any>(override val owner: ObjectSourceOwner, val type: Class<OUT>) : AttachedObjectStream<OUT> {
+        override fun getFrom(root: Any): List<OUT> {
+            return if (type.isInstance(root)) {
+                listOf(type.cast(root))
+            } else {
+                emptyList()
+            }
+        }
+    }
+
     private interface Routing<T : Any> {
+        /**
+         * Pushes to the given collection
+         */
         val collection: DefaultObjectCollection<T>
 
         fun addToCollectionUntyped(value: Any, collection: CollectionState<*>) {
@@ -276,6 +337,9 @@ object Schemas {
     }
 
     private class DefaultObjectCollection<T : Any>(val name: String) : ObjectCollection<T>, ObjectSourceOwner {
+        var projectAction: Project.(T) -> Unit = {}
+            private set
+
         val routes: List<Routing<*>>
             field = mutableListOf<Routing<*>>()
 
@@ -293,12 +357,24 @@ object Schemas {
             attachedSource.owner.route(Routing.TakeEach(attachedSource, this))
         }
 
+        override fun applyToProject(action: Project.(T) -> Unit) {
+            val previous = projectAction
+            projectAction = {
+                previous(it)
+                action(it)
+            }
+        }
+
         override fun <T : Any> route(routing: Routing<T>) {
             routes.add(routing)
         }
 
         override fun <S : Any> mapEach(map: (T) -> S): ObjectStream<S> {
-            return MapEachObjectSource(this, map)
+            return MapEachStream(this, map)
+        }
+
+        override fun <S : Any> filter(type: Class<S>): ObjectStream<S> {
+            return FilterEachStream(this, type)
         }
     }
 }

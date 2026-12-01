@@ -154,11 +154,11 @@ object Schemas {
         }
 
         override fun <T : Any> sink(collection: ObjectCollection<T>): ObjectSink<T> {
-            return stateFor(collection) as ObjectSink<T>
+            return stateFor(collection as DefaultObjectCollection) as ObjectSink<T>
         }
 
-        fun <T : Any> stateFor(collection: ObjectCollection<T>): CollectionState<*> {
-            return states.getOrPut(collection) { CollectionState(collection, this) }
+        override fun <T : Any> stateFor(collection: DefaultObjectCollection<T>): CollectionState<T> {
+            return states.getOrPut(collection) { CollectionState(collection, this) } as CollectionState<T>
         }
 
         fun checkSet() {
@@ -178,7 +178,7 @@ object Schemas {
         private fun start(value: Any) {
             println("-> START $value")
             for (routing in routes.routes()) {
-                println("  -> push value to ${routing.collection}")
+                println("  -> push root to ${routing.collection}")
                 val state = stateFor(routing.collection)
                 routing.addToCollectionUntyped(value, state)
             }
@@ -187,12 +187,18 @@ object Schemas {
 
     private interface CollectionOwner {
         fun registerElement(value: Any)
+
+        fun <T : Any> stateFor(collection: DefaultObjectCollection<T>): CollectionState<T>
     }
 
-    private class CollectionState<T : Any>(val collection: ObjectCollection<T>, val owner: CollectionOwner) : ObjectSink<T> {
+    private class CollectionState<T : Any>(val collection: DefaultObjectCollection<T>, val owner: CollectionOwner) : ObjectSink<T> {
         override fun register(value: T) {
             println("  -> collection $collection add $value")
             owner.registerElement(value)
+            for (routing in collection.routes) {
+                println("  -> push from $collection to ${routing.collection} using $routing")
+                routing.addToCollectionUntyped(value, owner.stateFor(routing.collection))
+            }
         }
     }
 
@@ -227,7 +233,7 @@ object Schemas {
     }
 
     private interface Routing<T : Any> {
-        val collection: ObjectCollection<T>
+        val collection: DefaultObjectCollection<T>
 
         fun addToCollectionUntyped(value: Any, collection: CollectionState<*>) {
             addToCollection(value as T, collection as CollectionState<T>)
@@ -238,14 +244,14 @@ object Schemas {
          */
         fun addToCollection(value: T, collection: CollectionState<T>)
 
-        class Take<T : Any>(val source: AttachedObjectSource<T>, override val collection: ObjectCollection<T>) : Routing<T> {
+        class Take<T : Any>(val source: AttachedObjectSource<T>, override val collection: DefaultObjectCollection<T>) : Routing<T> {
             override fun addToCollection(value: T, collection: CollectionState<T>) {
                 val mapped = source.getFrom(value)
                 collection.register(mapped)
             }
         }
 
-        class TakeAll<T : Any>(val source: AttachedObjectSource<List<T>>, override val collection: ObjectCollection<T>) : Routing<T> {
+        class TakeAll<T : Any>(val source: AttachedObjectSource<List<T>>, override val collection: DefaultObjectCollection<T>) : Routing<T> {
             override fun addToCollection(value: T, collection: CollectionState<T>) {
                 val mapped = source.getFrom(value)
                 for (item in mapped) {
@@ -256,7 +262,8 @@ object Schemas {
     }
 
     private class DefaultObjectCollection<T : Any>(val name: String) : ObjectCollection<T>, ObjectSourceOwner {
-        private val consumers = mutableListOf<Routing<*>>()
+        val routes: List<Routing<*>>
+            field = mutableListOf<Routing<*>>()
 
         override fun toString(): String {
             return "Collection($name)"
@@ -273,7 +280,7 @@ object Schemas {
         }
 
         override fun <T : Any> route(routing: Routing<T>) {
-            consumers.add(routing)
+            routes.add(routing)
         }
 
         override fun <S : Any> mapEach(map: (T) -> S): ObjectSource<List<S>> {

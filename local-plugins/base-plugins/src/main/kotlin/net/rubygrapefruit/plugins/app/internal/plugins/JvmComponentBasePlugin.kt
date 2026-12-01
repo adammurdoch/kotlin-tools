@@ -2,8 +2,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.Schemas
-import net.rubygrapefruit.plugins.app.internal.component.project
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
@@ -41,10 +39,12 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        val schema = Schemas.create(ComponentBasePlugin.schema)
-
-        init {
-            ComponentBasePlugin.platformContributions.take(schema.root.project<PlatformContribution>())
+        fun start(project: Project, factory: () -> PlatformContribution) {
+            ComponentBasePlugin.start(project) { platformContributions ->
+                val product = factory()
+                platformContributions.register(product)
+                product
+            }
         }
     }
 

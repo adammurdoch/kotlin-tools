@@ -1,13 +1,12 @@
 package net.rubygrapefruit.plugins.app.internal
 
-import net.rubygrapefruit.plugins.app.internal.component.ObjectSink
 import org.gradle.api.file.Directory
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.SetProperty
 
 class NativeApplicationTargets(
     private val objects: ObjectFactory,
-    private val platforms: ObjectSink<PlatformContribution>,
+    private val platforms: Consumer<PlatformContribution>,
     generatedSource: SetProperty<Directory>
 ) {
     private val commonMain = DefaultSourceSet("commonMain", generatedSource)
@@ -15,9 +14,8 @@ class NativeApplicationTargets(
     val common = DefaultPlatformContribution(commonMain, commonTest)
     private val osComponents = mutableMapOf<OperatingSystem, DefaultOperatingSystemTargetApplication>()
 
-    fun otherPlatforms(): List<PlatformContribution> {
-        // The others are registered via an ObjectSink
-        return listOf(common)
+    init {
+        platforms.register(common)
     }
 
     fun forOperatingSystem(operatingSystem: OperatingSystem): DefaultOperatingSystemTargetApplication {

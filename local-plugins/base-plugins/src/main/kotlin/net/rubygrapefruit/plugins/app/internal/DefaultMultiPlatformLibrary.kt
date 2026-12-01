@@ -2,15 +2,14 @@ package net.rubygrapefruit.plugins.app.internal
 
 import net.rubygrapefruit.plugins.app.*
 import net.rubygrapefruit.plugins.app.internal.component.MutableComponent
-import net.rubygrapefruit.plugins.app.internal.component.ObjectSink
 import org.gradle.api.model.ObjectFactory
 import javax.inject.Inject
 
 internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private val componentRegistry: MultiPlatformComponentRegistry,
     private val factory: ObjectFactory,
-    private val platforms: ObjectSink<PlatformContribution>
-) : MultiPlatformLibrary, MutableComponent, HasTargets {
+    private val platforms: Consumer<PlatformContribution>
+) : MultiPlatformLibrary, MutableComponent {
     private val commonSource = DefaultLibrarySourceSet("commonMain", generatedSource)
     private val commonTest = DefaultHasDependencies("commonTest")
     private val common = DefaultPlatformContribution(commonSource, commonTest)
@@ -22,9 +21,9 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     val module: JvmModule
         get() = createJvm().module
 
-    override val otherPlatforms: List<PlatformContribution>
-        // The others are registered via an ObjectSink
-        get() = listOf(common)
+    init {
+        platforms.register(common)
+    }
 
     override fun jvm(config: JvmLibrary.() -> Unit) {
         createJvm().config()

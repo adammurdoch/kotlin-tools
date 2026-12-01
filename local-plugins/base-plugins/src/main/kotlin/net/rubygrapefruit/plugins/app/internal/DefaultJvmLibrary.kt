@@ -8,7 +8,7 @@ import javax.inject.Inject
 abstract class DefaultJvmLibrary @Inject constructor(
     mainSourceSetName: String,
     testSourceSetName: String
-) : DefaultJvmComponent<LibraryDependencies>(testSourceSetName), JvmLibrary, MutableComponent {
+) : DefaultJvmComponent<LibraryDependencies>(testSourceSetName), JvmLibrary, HasJvmTarget, MutableComponent {
     override val main = DefaultJvmLibrarySourceSet(mainSourceSetName, generatedSource, generatedResources)
 
     override fun dependencies(config: LibraryDependencies.() -> Unit) {

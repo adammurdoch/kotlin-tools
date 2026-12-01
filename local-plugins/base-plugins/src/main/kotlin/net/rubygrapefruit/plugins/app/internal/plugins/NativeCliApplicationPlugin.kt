@@ -3,8 +3,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.Schemas
-import net.rubygrapefruit.plugins.app.internal.component.type
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -13,11 +11,8 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
-
-            val root = type.apply(project)
-
-            plugins.apply(CliApplicationBasePlugin::class.java)
             plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(CliApplicationBasePlugin::class.java)
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
 
@@ -54,19 +49,15 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create(
-                NativeCliApplication::class.java,
-                "application",
-                DefaultNativeCliApplication::class.java,
-                multiplatformComponents,
-                root.sink(ComponentBasePlugin.platformContributions)
-            )
-            root.register(app)
+            ComponentBasePlugin.start(project) { platformContributions ->
+                extensions.create(
+                    NativeCliApplication::class.java,
+                    "application",
+                    DefaultNativeCliApplication::class.java,
+                    multiplatformComponents,
+                    platformContributions
+                )
+            }
         }
-    }
-
-    companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema, MultiPlatformComponentBasePlugin.schema)
-        val type = schema.type<NativeCliApplication>()
     }
 }

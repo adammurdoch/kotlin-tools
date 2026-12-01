@@ -3,7 +3,6 @@ package net.rubygrapefruit.plugins.app.internal
 import net.rubygrapefruit.plugins.app.Dependencies
 import net.rubygrapefruit.plugins.app.NativeCliApplication
 import net.rubygrapefruit.plugins.app.NativeComponent
-import net.rubygrapefruit.plugins.app.internal.component.ObjectSink
 import org.gradle.api.Project
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ProviderFactory
@@ -13,15 +12,12 @@ abstract class DefaultNativeCliApplication @Inject constructor(
     private val componentRegistry: MultiPlatformComponentRegistry,
     objects: ObjectFactory,
     providers: ProviderFactory,
-    platforms: ObjectSink<PlatformContribution>,
+    platforms: Consumer<PlatformContribution>,
     project: Project
-) : MutableMultiPlatformApplication, NativeCliApplication, HasTargets {
+) : MutableMultiPlatformApplication, NativeCliApplication {
     private val appTargets = NativeApplicationTargets(objects, platforms, generatedSource)
 
     override val distributionContainer = DistributionContainer(project.tasks, objects, providers)
-
-    override val otherPlatforms: List<PlatformContribution>
-        get() = appTargets.otherPlatforms()
 
     override fun macOS(config: NativeComponent<Dependencies>.() -> Unit) {
         register(OperatingSystem.MacOS).config()

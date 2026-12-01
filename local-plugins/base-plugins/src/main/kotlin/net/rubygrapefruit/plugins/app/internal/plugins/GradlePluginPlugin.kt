@@ -3,8 +3,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.DefaultPluginBundle
-import net.rubygrapefruit.plugins.app.internal.component.Schemas
-import net.rubygrapefruit.plugins.app.internal.component.type
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.plugin.devel.GradlePluginDevelopmentExtension
@@ -18,9 +16,6 @@ class GradlePluginPlugin : Plugin<Project> {
             plugins.apply("java-gradle-plugin")
             plugins.apply("org.jetbrains.kotlin.jvm")
             plugins.apply(LibraryBasePlugin::class.java)
-
-            val root = type.apply(project)
-
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
 
@@ -29,21 +24,17 @@ class GradlePluginPlugin : Plugin<Project> {
 
             dependencies.add("implementation", Versions.libs.coordinates("build-constants"))
 
-            val pluginDevExtension = extensions.getByType(GradlePluginDevelopmentExtension::class.java)
-            val bundle = extensions.create(
-                PluginBundle::class.java,
-                "pluginBundle",
-                DefaultPluginBundle::class.java,
-                pluginDevExtension
-            ) as DefaultPluginBundle
-            bundle.targetJvmVersion.set(Versions.plugins.jvm.version)
-
-            root.register(bundle)
+            JvmComponentBasePlugin.start(project) {
+                val pluginDevExtension = extensions.getByType(GradlePluginDevelopmentExtension::class.java)
+                val bundle = extensions.create(
+                    PluginBundle::class.java,
+                    "pluginBundle",
+                    DefaultPluginBundle::class.java,
+                    pluginDevExtension
+                ) as DefaultPluginBundle
+                bundle.targetJvmVersion.set(Versions.plugins.jvm.version)
+                bundle
+            }
         }
-    }
-
-    companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
-        val type = schema.type<PluginBundle>()
     }
 }

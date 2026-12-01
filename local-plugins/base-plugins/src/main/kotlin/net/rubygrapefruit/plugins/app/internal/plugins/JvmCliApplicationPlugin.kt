@@ -2,8 +2,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.JvmCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.Schemas
-import net.rubygrapefruit.plugins.app.internal.component.type
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBatScript
 import org.gradle.api.Plugin
@@ -16,8 +14,6 @@ class JvmCliApplicationPlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         with(target) {
-            val root = type.apply(project)
-
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
 
@@ -83,14 +79,14 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            val app = extensions.create(JvmCliApplication::class.java, "application", DefaultJvmCliApplication::class.java)
-            root.register(app)
+            JvmComponentBasePlugin.start(project) {
+                extensions.create(
+                    JvmCliApplication::class.java,
+                    "application",
+                    DefaultJvmCliApplication::class.java
+                ) as DefaultJvmCliApplication
+            }
         }
-    }
-
-    companion object {
-        val schema = Schemas.create(ComponentBasePlugin.schema, JvmComponentBasePlugin.schema)
-        val type = schema.type<JvmCliApplication>()
     }
 }
 

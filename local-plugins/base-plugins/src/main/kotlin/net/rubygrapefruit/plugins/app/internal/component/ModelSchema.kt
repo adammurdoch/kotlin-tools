@@ -30,8 +30,10 @@ inline fun <reified T : Any> ObjectSchema.project(): ObjectSource<T> {
 }
 
 interface ObjectSource<out T : Any> {
-    fun <S : Any> map(map: (T) -> S): ObjectSource<S>
+    fun <S : Any> stream(map: (T) -> List<S>): ObjectStream<S>
 }
+
+interface ObjectStream<out T : Any>
 
 interface ObjectSink<in T : Any> {
     fun register(value: T)
@@ -39,9 +41,9 @@ interface ObjectSink<in T : Any> {
 
 interface ObjectCollection<T : Any> {
     fun take(source: ObjectSource<T>)
-    fun takeAll(source: ObjectSource<List<T>>)
+    fun takeAll(source: ObjectStream<T>)
 
-    fun <S : Any> mapEach(map: (T) -> S): ObjectSource<List<S>>
+    fun <S : Any> mapEach(map: (T) -> S): ObjectStream<S>
 }
 
 interface ModelType<in T : Any> {
@@ -210,25 +212,37 @@ object Schemas {
         val owner: ObjectSourceOwner
 
         fun getFrom(root: Any): T
+    }
 
-        override fun <S : Any> map(map: (T) -> S): ObjectSource<S> {
-            return MappingObjectSource(owner, this, map)
-        }
+    private sealed interface AttachedObjectStream<out T : Any> : ObjectStream<T> {
+        val owner: ObjectSourceOwner
+
+        fun getFrom(root: Any): List<T>
     }
 
     private class CastingObjectSource<T : Any>(override val owner: ObjectSourceOwner, val type: Class<T>) : AttachedObjectSource<T> {
         override fun getFrom(root: Any): T {
             return type.cast(root)
         }
+
+        override fun <S : Any> stream(map: (T) -> List<S>): ObjectStream<S> {
+            return MappingObjectStream(owner, this, map)
+        }
     }
 
-    private class MappingObjectSource<IN : Any, OUT : Any>(
+    private class MappingObjectStream<IN : Any, OUT : Any>(
         override val owner: ObjectSourceOwner,
         val source: AttachedObjectSource<IN>,
-        val map: (IN) -> OUT
-    ) : AttachedObjectSource<OUT> {
-        override fun getFrom(root: Any): OUT {
+        val map: (IN) -> List<OUT>
+    ) : AttachedObjectStream<OUT> {
+        override fun getFrom(root: Any): List<OUT> {
             return map(source.getFrom(root))
+        }
+    }
+
+    private class MapEachObjectSource<IN : Any, OUT : Any>(override val owner: ObjectSourceOwner, val map: (IN) -> OUT) : AttachedObjectStream<OUT> {
+        override fun getFrom(root: Any): List<OUT> {
+            return listOf(map(root as IN))
         }
     }
 
@@ -251,7 +265,7 @@ object Schemas {
             }
         }
 
-        class TakeAll<T : Any>(val source: AttachedObjectSource<List<T>>, override val collection: DefaultObjectCollection<T>) : Routing<T> {
+        class TakeEach<T : Any>(val source: AttachedObjectStream<T>, override val collection: DefaultObjectCollection<T>) : Routing<T> {
             override fun addToCollection(value: T, collection: CollectionState<T>) {
                 val mapped = source.getFrom(value)
                 for (item in mapped) {
@@ -274,23 +288,17 @@ object Schemas {
             attachedSource.owner.route(Routing.Take(attachedSource, this))
         }
 
-        override fun takeAll(source: ObjectSource<List<T>>) {
-            val attachedSource = source as AttachedObjectSource<List<T>>
-            attachedSource.owner.route(Routing.TakeAll(attachedSource, this))
+        override fun takeAll(source: ObjectStream<T>) {
+            val attachedSource = source as AttachedObjectStream<T>
+            attachedSource.owner.route(Routing.TakeEach(attachedSource, this))
         }
 
         override fun <T : Any> route(routing: Routing<T>) {
             routes.add(routing)
         }
 
-        override fun <S : Any> mapEach(map: (T) -> S): ObjectSource<List<S>> {
-            return MapEachObjectSource(this)
-        }
-    }
-
-    private class MapEachObjectSource<T : Any>(override val owner: ObjectSourceOwner) : AttachedObjectSource<List<T>> {
-        override fun getFrom(root: Any): List<T> {
-            return emptyList()
+        override fun <S : Any> mapEach(map: (T) -> S): ObjectStream<S> {
+            return MapEachObjectSource(this, map)
         }
     }
 }

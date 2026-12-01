@@ -11,11 +11,6 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 class ComponentBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            componentRegistry.each<PlatformContribution> {
-                derive { component ->
-                    register(component.main)
-                }
-            }
             componentRegistry.each<HasTests> {
                 derive { component ->
                     register(component.test)

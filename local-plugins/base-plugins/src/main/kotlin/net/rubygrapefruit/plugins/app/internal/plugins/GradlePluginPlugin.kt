@@ -2,7 +2,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.PluginBundle
 import net.rubygrapefruit.plugins.app.Versions
-import net.rubygrapefruit.plugins.app.internal.Consumer
 import net.rubygrapefruit.plugins.app.internal.DefaultPluginBundle
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -26,7 +25,7 @@ class GradlePluginPlugin : Plugin<Project> {
             dependencies.add("implementation", Versions.libs.coordinates("build-constants"))
 
             JvmComponentBasePlugin.start(project) {
-                jvmTargets(JvmComponentBasePlugin.initializeJvmTarget(project))
+                JvmComponentBasePlugin.run { applyRules() }
                 val pluginDevExtension = extensions.getByType(GradlePluginDevelopmentExtension::class.java)
                 val bundle = extensions.create(
                     PluginBundle::class.java,

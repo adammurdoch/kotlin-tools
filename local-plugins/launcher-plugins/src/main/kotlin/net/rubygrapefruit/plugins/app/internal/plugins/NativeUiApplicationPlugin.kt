@@ -69,6 +69,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             }
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
+                MultiPlatformComponentBasePlugin.run { applyRules() }
                 extensions.create(
                     NativeUIApplication::class.java,
                     "application",

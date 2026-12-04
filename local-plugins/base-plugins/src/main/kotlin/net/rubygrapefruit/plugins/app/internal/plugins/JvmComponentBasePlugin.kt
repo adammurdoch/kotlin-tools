@@ -39,40 +39,28 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        fun initializeJvmTarget(project: Project): Consumer<HasJvmTarget> {
-            return Consumer.forEach { target ->
+        fun ComponentBasePlugin.Builder.applyRules(): Rules {
+            val jvmTargets = DefaultProducer<HasJvmTarget>()
+            platformContributions.forEachInstance<HasJvmTarget>(jvmTargets)
+            jvmTargets.forEach { target ->
                 target.module.name.convention(toModuleName(project.name))
             }
+            return DefaultRules(jvmTargets)
         }
 
-        fun start(project: Project, factory: Builder.() -> PlatformContribution) {
+        fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> PlatformContribution) {
             ComponentBasePlugin.start(project) { platformContributions ->
-                val builder = DefaultBuilder()
-                val product = builder.factory()
-
-                builder.applyTo(this)
-
+                val product = factory()
                 platformContributions.register(product)
                 product
             }
         }
 
-        interface Builder {
-            fun jvmTargets(consumer: Consumer<HasJvmTarget>)
+        interface Rules {
+            val jvmTargets: Producer<HasJvmTarget>
         }
 
-        private class DefaultBuilder : Builder {
-            private var jvmTargetsConsumer: Consumer<HasJvmTarget>? = null
-
-            override fun jvmTargets(consumer: Consumer<HasJvmTarget>) {
-                jvmTargetsConsumer = consumer
-            }
-
-            fun applyTo(builder: ComponentBasePlugin.Builder) {
-                val consumer = jvmTargetsConsumer ?: throw IllegalStateException()
-                builder.platformContributions(Consumer.forEachInstance<HasJvmTarget>(consumer))
-            }
-        }
+        private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>) : Rules
     }
 
     override fun apply(target: Project) {

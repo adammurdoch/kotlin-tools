@@ -55,16 +55,10 @@ class JvmApplicationBasePlugin : Plugin<Project> {
     }
 
     companion object {
-        fun start(project: Project, factory: () -> PlatformContribution) {
-            JvmComponentBasePlugin.start(project) {
-                jvmTargets(
-                    JvmComponentBasePlugin.initializeJvmTarget(project).then(
-                        Consumer.forEachInstance<MutableJvmApplication> { app ->
-                            app.targetJvmVersion.convention(Versions.apps.jvm.version)
-                        }
-                    )
-                )
-                factory()
+        fun ComponentBasePlugin.Builder.applyRules() {
+            val rules = JvmComponentBasePlugin.run { applyRules() }
+            rules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
+                app.targetJvmVersion.convention(Versions.apps.jvm.version)
             }
         }
     }

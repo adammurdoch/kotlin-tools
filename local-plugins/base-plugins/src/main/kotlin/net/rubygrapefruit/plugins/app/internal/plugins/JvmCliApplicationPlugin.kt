@@ -79,7 +79,8 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            JvmApplicationBasePlugin.start(project) {
+            JvmComponentBasePlugin.start(project) {
+                JvmApplicationBasePlugin.run { applyRules() }
                 extensions.create(
                     JvmCliApplication::class.java,
                     "application",

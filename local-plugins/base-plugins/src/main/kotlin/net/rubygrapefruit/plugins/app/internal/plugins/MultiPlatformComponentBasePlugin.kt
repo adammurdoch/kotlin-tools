@@ -21,12 +21,17 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
     companion object {
         fun start(project: Project, factory: (Consumer<PlatformContribution>) -> Any) {
             ComponentBasePlugin.start(project) { platformContributions ->
-                val initializing = JvmComponentBasePlugin.initializeJvmTarget(project, platformContributions)
-                val machineTargets = Consumer.forEach<HasMachineTarget> {
-                    println("-> register $this")
-                    project.componentRegistry.registerNestedIfNotAlready(this)
-                }
-                val declaring = MultiPlatformContributions(project.kotlin, initializing, machineTargets)
+                val declaring = MultiPlatformContributions(project.kotlin, platformContributions)
+
+                this.platformContributions(
+                    Consumer.forEachInstance<HasOsTarget> { target ->
+                        for (machineTarget in target.machines) {
+                            println("-> register $machineTarget")
+                            project.componentRegistry.registerNestedIfNotAlready(machineTarget)
+                        }
+                    }.then(Consumer.forEachInstance<HasJvmTarget>(JvmComponentBasePlugin.initializeJvmTarget(project)))
+                )
+
                 factory(declaring)
             }
         }

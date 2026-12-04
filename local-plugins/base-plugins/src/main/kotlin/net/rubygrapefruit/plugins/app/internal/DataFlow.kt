@@ -23,7 +23,7 @@ interface Consumer<in T : Any> {
     }
 
     companion object {
-        fun <T : Any> forEachInstance(type: Class<T>, action: T.() -> Unit): Consumer<Any> {
+        fun <T : Any> forEachInstance(type: Class<T>, action: (T) -> Unit): Consumer<Any> {
             return object : Consumer<Any> {
                 override fun register(value: Any) {
                     if (type.isInstance(value)) {
@@ -33,20 +33,44 @@ interface Consumer<in T : Any> {
             }
         }
 
-        fun <T : Any> forEach(action: T.() -> Unit): Consumer<T> {
+        fun <T : Any> forEachInstance(type: Class<T>, consumer: Consumer<T>): Consumer<Any> {
+            return object : Consumer<Any> {
+                override fun register(value: Any) {
+                    if (type.isInstance(value)) {
+                        consumer.register(type.cast(value))
+                    }
+                }
+            }
+        }
+
+        fun <T : Any> forEach(action: (T) -> Unit): Consumer<T> {
             return object : Consumer<T> {
                 override fun register(value: T) {
-                    value.action()
+                    action(value)
                 }
             }
         }
     }
 }
 
-inline fun <reified T : Any> Consumer.Companion.forEachInstance(noinline action: T.() -> Unit): Consumer<Any> = Consumer.forEachInstance(T::class.java, action)
+inline fun <reified T : Any> Consumer.Companion.forEachInstance(noinline action: (T) -> Unit): Consumer<Any> = Consumer.forEachInstance(T::class.java, action)
 
-interface Producer<out T : Any> {
+inline fun <reified T : Any> Consumer.Companion.forEachInstance(consumer: Consumer<T>): Consumer<Any> = Consumer.forEachInstance(T::class.java, consumer)
+
+interface Producer<T : Any> {
     fun forEach(consumer: Consumer<T>)
+
+    fun forEach(action: (T) -> Unit) {
+        forEach(Consumer.forEach(action))
+    }
+
+    fun <S : Any> forEachInstance(type: Class<S>, action: (S) -> Unit) {
+        forEach(Consumer.forEachInstance(type, action))
+    }
+}
+
+inline fun <reified T : Any> Producer<*>.forEachInstance(noinline action: (T) -> Unit) {
+    forEachInstance(T::class.java, action)
 }
 
 class DefaultProducer<T : Any> : Producer<T>, Consumer<T> {

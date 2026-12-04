@@ -57,9 +57,13 @@ class JvmApplicationBasePlugin : Plugin<Project> {
     companion object {
         fun start(project: Project, factory: () -> PlatformContribution) {
             JvmComponentBasePlugin.start(project) {
-                jvmTargets.forEach(Consumer.forEachInstance<MutableJvmApplication> {
-                    targetJvmVersion.convention(Versions.apps.jvm.version)
-                })
+                jvmTargets(
+                    JvmComponentBasePlugin.initializeJvmTarget(project).then(
+                        Consumer.forEachInstance<MutableJvmApplication> { app ->
+                            app.targetJvmVersion.convention(Versions.apps.jvm.version)
+                        }
+                    )
+                )
                 factory()
             }
         }

@@ -39,29 +39,40 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        fun initializeJvmTarget(project: Project, consumer: Consumer<PlatformContribution>): Consumer<PlatformContribution> {
-            val initializer = Consumer.forEachInstance<HasJvmTarget> {
-                module.name.convention(toModuleName(project.name))
+        fun initializeJvmTarget(project: Project): Consumer<HasJvmTarget> {
+            return Consumer.forEach { target ->
+                target.module.name.convention(toModuleName(project.name))
             }
-            return initializer.then(consumer)
         }
 
-        fun start(project: Project, factory: Context.() -> PlatformContribution) {
+        fun start(project: Project, factory: Builder.() -> PlatformContribution) {
             ComponentBasePlugin.start(project) { platformContributions ->
-                val initializing = initializeJvmTarget(project, platformContributions)
-                val jvmTargets = DefaultProducer<HasJvmTarget>()
+                val builder = DefaultBuilder()
+                val product = builder.factory()
 
-                val product = Context(jvmTargets).factory()
+                builder.applyTo(this)
 
-                initializing.register(product)
-                if (product is HasJvmTarget) {
-                    jvmTargets.register(product)
-                }
+                platformContributions.register(product)
                 product
             }
         }
 
-        class Context(val jvmTargets: Producer<HasJvmTarget>)
+        interface Builder {
+            fun jvmTargets(consumer: Consumer<HasJvmTarget>)
+        }
+
+        private class DefaultBuilder : Builder {
+            private var jvmTargetsConsumer: Consumer<HasJvmTarget>? = null
+
+            override fun jvmTargets(consumer: Consumer<HasJvmTarget>) {
+                jvmTargetsConsumer = consumer
+            }
+
+            fun applyTo(builder: ComponentBasePlugin.Builder) {
+                val consumer = jvmTargetsConsumer ?: throw IllegalStateException()
+                builder.platformContributions(Consumer.forEachInstance<HasJvmTarget>(consumer))
+            }
+        }
     }
 
     override fun apply(target: Project) {

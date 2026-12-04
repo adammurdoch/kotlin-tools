@@ -47,21 +47,45 @@ class ComponentBasePlugin : Plugin<Project> {
          * Factory should create the main model object for the given project. This model object should push [PlatformContribution] instances to the given consumer as they
          * become available.
          */
-        fun start(project: Project, factory: (Consumer<PlatformContribution>) -> Any) {
-            val buffer = BufferingProducer<PlatformContribution>()
-            val product = factory(buffer)
+        fun start(project: Project, factory: Builder.(Consumer<PlatformContribution>) -> Any) {
             val componentRegistry = project.componentRegistry
+
+            // Use a buffering producer, as creating the model object may produce platform contributions
+            val platformContributions = BufferingProducer<PlatformContribution>()
+            platformContributions.forEach { value ->
+                println("-> register $value")
+                componentRegistry.registerNestedIfNotAlready(value)
+            }
+
+            val builder = DefaultBuilder()
+            val product = builder.factory(platformContributions)
+
+            builder.consumeFrom(platformContributions)
+
             componentRegistry.register(product)
-            buffer.forEach(object : Consumer<PlatformContribution> {
-                override fun register(value: PlatformContribution) {
-                    println("-> register $value")
-                    componentRegistry.registerNestedIfNotAlready(value)
-                }
-            })
+
+            platformContributions.forward()
+
             project.afterEvaluate {
                 println("-> after evaluate")
-                buffer.forward()
             }
+        }
+    }
+
+    interface Builder {
+        fun platformContributions(consumer: Consumer<PlatformContribution>)
+    }
+
+    private class DefaultBuilder : Builder {
+        private var platformContributionsConsumer: Consumer<PlatformContribution>? = null
+
+        override fun platformContributions(consumer: Consumer<PlatformContribution>) {
+            platformContributionsConsumer = consumer
+        }
+
+        fun consumeFrom(platformContributions: Producer<PlatformContribution>) {
+            val consumer = platformContributionsConsumer ?: throw IllegalStateException()
+            platformContributions.forEach(consumer)
         }
     }
 }

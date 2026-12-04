@@ -18,10 +18,6 @@ class JvmApplicationBasePlugin : Plugin<Project> {
             plugins.apply(JvmComponentBasePlugin::class.java)
 
             componentRegistry.each<MutableJvmApplication> {
-                initialize { app ->
-                    app.targetJvmVersion.convention(Versions.apps.jvm.version)
-                }
-
                 derive { app ->
                     JvmComponentBasePlugin.addApiConstraints(target, "implementation")
 
@@ -54,6 +50,17 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                         registerSibling(RealizedJvmApplication(mainFunction))
                     }
                 }
+            }
+        }
+    }
+
+    companion object {
+        fun start(project: Project, factory: () -> PlatformContribution) {
+            JvmComponentBasePlugin.start(project) {
+                jvmTargets.forEach(Consumer.forEachInstance<MutableJvmApplication> {
+                    targetJvmVersion.convention(Versions.apps.jvm.version)
+                })
+                factory()
             }
         }
     }

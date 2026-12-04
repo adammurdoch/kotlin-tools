@@ -33,8 +33,8 @@ interface Consumer<in T : Any> {
             }
         }
 
-        fun <T: Any> forEach(action: T.() -> Unit): Consumer<T> {
-            return object: Consumer<T> {
+        fun <T : Any> forEach(action: T.() -> Unit): Consumer<T> {
+            return object : Consumer<T> {
                 override fun register(value: T) {
                     value.action()
                 }
@@ -47,6 +47,18 @@ inline fun <reified T : Any> Consumer.Companion.forEachInstance(noinline action:
 
 interface Producer<out T : Any> {
     fun forEach(consumer: Consumer<T>)
+}
+
+class DefaultProducer<T : Any> : Producer<T>, Consumer<T> {
+    private var consumer: Consumer<T> = Consumer.NoOp
+
+    override fun forEach(consumer: Consumer<T>) {
+        this.consumer = this.consumer.then(consumer)
+    }
+
+    override fun register(value: T) {
+        consumer.register(value)
+    }
 }
 
 class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {

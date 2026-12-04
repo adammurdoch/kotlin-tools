@@ -27,7 +27,7 @@ class JvmLibraryPlugin : Plugin<Project> {
                     "test"
                 ) as DefaultJvmLibrary
 
-                JvmComponentBasePlugin.addApiConstraints(this, "api")
+                JvmComponentBasePlugin.addApiConstraints(project, "api")
 
                 val runtimeClasspath = configurations.getByName("runtimeClasspath")
                 val apiConfig = configurations.getByName("api")
@@ -44,7 +44,7 @@ class JvmLibraryPlugin : Plugin<Project> {
                 val sourceSet = extensions.getByType(SourceSetContainer::class.java).getByName("main")
                 sourceSet.output.dir(moduleInfoCp)
 
-                JvmComponentBasePlugin.parallelTests(this)
+                JvmComponentBasePlugin.parallelTests(project)
                 lib
             }
         }

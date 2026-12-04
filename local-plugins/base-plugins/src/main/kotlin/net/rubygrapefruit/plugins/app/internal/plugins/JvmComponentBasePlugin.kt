@@ -46,14 +46,22 @@ class JvmComponentBasePlugin : Plugin<Project> {
             return initializer.then(consumer)
         }
 
-        fun start(project: Project, factory: () -> PlatformContribution) {
+        fun start(project: Project, factory: Context.() -> PlatformContribution) {
             ComponentBasePlugin.start(project) { platformContributions ->
                 val initializing = initializeJvmTarget(project, platformContributions)
-                val product = factory()
+                val jvmTargets = DefaultProducer<HasJvmTarget>()
+
+                val product = Context(jvmTargets).factory()
+
                 initializing.register(product)
+                if (product is HasJvmTarget) {
+                    jvmTargets.register(product)
+                }
                 product
             }
         }
+
+        class Context(val jvmTargets: Producer<HasJvmTarget>)
     }
 
     override fun apply(target: Project) {

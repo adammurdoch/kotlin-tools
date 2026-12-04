@@ -13,18 +13,6 @@ interface Consumer<in T : Any> {
         }
     }
 
-    fun <S> forEach(type: Class<S>, action: (S) -> Unit): Consumer<T> {
-        val self = this
-        return object : Consumer<T> {
-            override fun register(value: T) {
-                if (type.isInstance(value)) {
-                    action(type.cast(value))
-                }
-                self.register(value)
-            }
-        }
-    }
-
     object NoOp : Consumer<Any> {
         override fun register(value: Any) {
         }
@@ -33,9 +21,29 @@ interface Consumer<in T : Any> {
             return consumer
         }
     }
+
+    companion object {
+        fun <T : Any> forEachInstance(type: Class<T>, action: T.() -> Unit): Consumer<Any> {
+            return object : Consumer<Any> {
+                override fun register(value: Any) {
+                    if (type.isInstance(value)) {
+                        action(type.cast(value))
+                    }
+                }
+            }
+        }
+
+        fun <T: Any> forEach(action: T.() -> Unit): Consumer<T> {
+            return object: Consumer<T> {
+                override fun register(value: T) {
+                    value.action()
+                }
+            }
+        }
+    }
 }
 
-inline fun <reified S : Any, T : Any> Consumer<T>.forEach(noinline action: (S) -> Unit): Consumer<T> = forEach(S::class.java, action)
+inline fun <reified T : Any> Consumer.Companion.forEachInstance(noinline action: T.() -> Unit): Consumer<Any> = Consumer.forEachInstance(T::class.java, action)
 
 interface Producer<out T : Any> {
     fun forEach(consumer: Consumer<T>)
@@ -45,6 +53,9 @@ class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {
     private var values: MutableList<T>? = mutableListOf()
     private var consumer: Consumer<T> = Consumer.NoOp
 
+    /**
+     * Consumer does not receive notifications until [forward] is called.
+     */
     override fun forEach(consumer: Consumer<T>) {
         this.consumer = this.consumer.then(consumer)
     }

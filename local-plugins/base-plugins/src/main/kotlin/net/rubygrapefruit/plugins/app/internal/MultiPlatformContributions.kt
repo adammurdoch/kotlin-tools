@@ -5,7 +5,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class MultiPlatformContributions(
     private val kotlin: KotlinMultiplatformExtension,
-    private val platformContributions: Consumer<PlatformContribution>
+    private val platformContributions: Consumer<PlatformContribution>,
+    private val machineTargets: Consumer<HasMachineTarget>
 ) : Consumer<PlatformContribution> {
     override fun register(value: PlatformContribution) {
         // Declare the Kotlin targets eagerly at configuration time, so that tasks, source sets, etc. are created
@@ -24,6 +25,10 @@ class MultiPlatformContributions(
                         WindowsX64 -> kotlin.mingwX64()
                     }
                 }
+                platformContributions.register(value)
+                for (target in value.machines) {
+                    machineTargets.register(target)
+                }
             }
 
             is HasBrowserTarget -> {
@@ -34,6 +39,7 @@ class MultiPlatformContributions(
                         }
                     }
                 }
+                platformContributions.register(value)
             }
 
             is HasJvmTarget -> {
@@ -41,9 +47,13 @@ class MultiPlatformContributions(
                     it.languageVersion.convention(value.targetJvmVersion.map { JavaLanguageVersion.of(it) })
                 }
                 kotlin.jvm()
+                platformContributions.register(value)
+            }
+
+            else -> {
+                // For example, common
+                platformContributions.register(value)
             }
         }
-
-        platformContributions.register(value)
     }
 }

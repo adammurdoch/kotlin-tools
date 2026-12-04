@@ -43,6 +43,10 @@ class ComponentBasePlugin : Plugin<Project> {
     }
 
     companion object {
+        /**
+         * Factory should create the main model object for the given project. This model object should push [PlatformContribution] instances to the given consumer as they
+         * become available.
+         */
         fun start(project: Project, factory: (Consumer<PlatformContribution>) -> Any) {
             val buffer = BufferingProducer<PlatformContribution>()
             val product = factory(buffer)

@@ -15,14 +15,6 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
                     multiplatformComponents.createSourceSets()
                 }
             }
-
-            componentRegistry.each<HasOsTarget> {
-                derive { component ->
-                    for (target in component.machines) {
-                        register(target)
-                    }
-                }
-            }
         }
     }
 
@@ -30,7 +22,11 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
         fun start(project: Project, factory: (Consumer<PlatformContribution>) -> Any) {
             ComponentBasePlugin.start(project) { platformContributions ->
                 val initializing = JvmComponentBasePlugin.initializeJvmTarget(project, platformContributions)
-                val declaring = MultiPlatformContributions(project.kotlin, initializing)
+                val machineTargets = Consumer.forEach<HasMachineTarget> {
+                    println("-> register $this")
+                    project.componentRegistry.registerNestedIfNotAlready(this)
+                }
+                val declaring = MultiPlatformContributions(project.kotlin, initializing, machineTargets)
                 factory(declaring)
             }
         }

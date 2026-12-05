@@ -55,8 +55,8 @@ class JvmApplicationBasePlugin : Plugin<Project> {
     }
 
     companion object {
-        fun ComponentBasePlugin.Builder.applyRules() {
-            val rules = JvmComponentBasePlugin.run { applyRules() }
+        fun applyRules(builder: ComponentBasePlugin.Builder) {
+            val rules = JvmComponentBasePlugin.applyRules(builder)
             rules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
                 app.targetJvmVersion.convention(Versions.apps.jvm.version)
             }

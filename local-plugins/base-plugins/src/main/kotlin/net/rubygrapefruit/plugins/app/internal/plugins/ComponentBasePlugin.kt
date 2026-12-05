@@ -62,10 +62,6 @@ class ComponentBasePlugin : Plugin<Project> {
             componentRegistry.register(product)
 
             platformContributions.forward()
-
-            project.afterEvaluate {
-                println("-> after evaluate")
-            }
         }
     }
 
@@ -75,11 +71,23 @@ class ComponentBasePlugin : Plugin<Project> {
         val componentRegistry: ComponentRegistry
 
         val platformContributions: Producer<PlatformContribution>
+
+        fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T
+    }
+
+    inline fun <reified T : Any> Builder.apply(noinline factory: Builder.() -> T): T {
+        return apply(T::class.java, factory)
     }
 
     private class DefaultBuilder(
         override val project: Project,
         override val componentRegistry: ComponentRegistry,
         override val platformContributions: Producer<PlatformContribution>
-    ) : Builder
+    ) : Builder {
+        private val applied = mutableMapOf<Class<*>, Any>()
+
+        override fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T {
+            return applied.getOrPut(type) { factory() } as T
+        }
+    }
 }

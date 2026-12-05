@@ -38,13 +38,15 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        fun ComponentBasePlugin.Builder.applyRules(): Rules {
-            val jvmTargets = DefaultProducer<HasJvmTarget>()
-            platformContributions.forEachInstance<HasJvmTarget>(jvmTargets)
-            jvmTargets.forEach { target ->
-                target.module.name.convention(toModuleName(project.name))
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply(Rules::class.java) {
+                val jvmTargets = DefaultProducer<HasJvmTarget>()
+                platformContributions.forEachInstance<HasJvmTarget>(jvmTargets)
+                jvmTargets.forEach { target ->
+                    target.module.name.convention(toModuleName(project.name))
+                }
+                DefaultRules(jvmTargets)
             }
-            return DefaultRules(jvmTargets)
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> PlatformContribution) {
@@ -66,11 +68,6 @@ class JvmComponentBasePlugin : Plugin<Project> {
         with(target) {
             extensions.create("jvmModules", JvmModuleRegistry::class.java)
 
-//            componentRegistry.each<DefaultJvmLibrary> {
-//                initialize { library ->
-//                    library.targetJvmVersion.convention(Versions.libs.jvm.version)
-//                }
-//            }
             componentRegistry.each<TopLevelJvmComponent> {
                 derive { component ->
                     javaVersion(project, component.targetJvmVersion)

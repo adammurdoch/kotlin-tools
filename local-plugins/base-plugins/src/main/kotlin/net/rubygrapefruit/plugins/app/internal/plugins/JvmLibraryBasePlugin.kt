@@ -6,8 +6,8 @@ import net.rubygrapefruit.plugins.app.internal.forEachInstance
 
 class JvmLibraryBasePlugin {
     companion object {
-        fun ComponentBasePlugin.Builder.applyRules() {
-            val rules = JvmComponentBasePlugin.run { applyRules() }
+        fun applyRules(builder: ComponentBasePlugin.Builder) {
+            val rules = JvmComponentBasePlugin.applyRules(builder)
             rules.jvmTargets.forEachInstance<DefaultJvmLibrary> { lib ->
                 lib.targetJvmVersion.convention(Versions.libs.jvm.version)
             }

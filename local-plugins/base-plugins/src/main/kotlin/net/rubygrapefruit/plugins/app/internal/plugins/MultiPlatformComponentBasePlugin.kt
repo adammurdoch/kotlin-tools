@@ -19,11 +19,14 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
     }
 
     companion object {
-        fun ComponentBasePlugin.Builder.applyRules() {
-            platformContributions.forEachInstance<HasOsTarget> { target ->
-                for (machineTarget in target.machines) {
-                    componentRegistry.registerNestedIfNotAlready(machineTarget)
+        fun applyRules(builder: ComponentBasePlugin.Builder) {
+            builder.apply {
+                platformContributions.forEachInstance<HasOsTarget> { target ->
+                    for (machineTarget in target.machines) {
+                        componentRegistry.registerNestedIfNotAlready(machineTarget)
+                    }
                 }
+                JvmComponentBasePlugin.applyRules(this)
             }
         }
 

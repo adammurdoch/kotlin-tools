@@ -15,7 +15,6 @@ class KmpLibraryPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(LibraryBasePlugin::class.java)
-            plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(JvmComponentBasePlugin::class.java)
 
             JvmComponentBasePlugin.addApiConstraints(project, "commonMainApi")
@@ -57,7 +56,6 @@ class KmpLibraryPlugin : Plugin<Project> {
                     MultiPlatformLibrary::class.java,
                     "library",
                     DefaultMultiPlatformLibrary::class.java,
-                    multiplatformComponents,
                     objects,
                     platformContributions,
                 ) as DefaultMultiPlatformLibrary

@@ -2,7 +2,10 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeCliApplication
-import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.DefaultHasLauncherExecutableDistribution
+import net.rubygrapefruit.plugins.app.internal.DefaultNativeCliApplication
+import net.rubygrapefruit.plugins.app.internal.RealizedNativeExecutable
+import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -13,7 +16,6 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
-            plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeCliApplication> {
@@ -55,7 +57,6 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                     NativeCliApplication::class.java,
                     "application",
                     DefaultNativeCliApplication::class.java,
-                    multiplatformComponents,
                     platformContributions
                 )
             }

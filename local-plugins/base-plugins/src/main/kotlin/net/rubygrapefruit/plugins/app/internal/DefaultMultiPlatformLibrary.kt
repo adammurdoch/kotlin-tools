@@ -6,7 +6,6 @@ import org.gradle.api.model.ObjectFactory
 import javax.inject.Inject
 
 internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
-    private val componentRegistry: MultiPlatformComponentRegistry,
     private val factory: ObjectFactory,
     private val platforms: Consumer<PlatformContribution>
 ) : MultiPlatformLibrary, MutableComponent {
@@ -68,7 +67,6 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
         if (jvm == null) {
             val library = factory.newInstance(DefaultJvmLibrary::class.java, "jvmMain", "jvmTest")
             platforms.register(library)
-            componentRegistry.jvm()
             jvm = library
         }
         return jvm!!
@@ -86,7 +84,6 @@ internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
         return osComponents.getOrPut(operatingSystem) {
             val library = factory.newInstance(DefaultOperatingSystemTargetLibrary::class.java, operatingSystem)
             platforms.register(library)
-            componentRegistry.forOperatingSystem(operatingSystem)
             library
         }
     }

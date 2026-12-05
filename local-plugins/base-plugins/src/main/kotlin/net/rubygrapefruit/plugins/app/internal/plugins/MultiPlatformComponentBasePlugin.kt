@@ -1,32 +1,19 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.MutableComponent
-import org.gradle.api.Plugin
 import org.gradle.api.Project
 
-class MultiPlatformComponentBasePlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-        with(target) {
-            target.extensions.create("multiplatformComponents", MultiPlatformComponentRegistry::class.java)
-
-            componentRegistry.each<MutableComponent> {
-                prepare { _ ->
-                    multiplatformComponents.createSourceSets()
-                }
-            }
-        }
-    }
-
+class MultiPlatformComponentBasePlugin {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
             builder.apply {
+                JvmComponentBasePlugin.applyRules(this)
                 platformContributions.forEachInstance<HasOsTarget> { target ->
                     for (machineTarget in target.machines) {
                         componentRegistry.registerNestedIfNotAlready(machineTarget)
                     }
                 }
-                JvmComponentBasePlugin.applyRules(this)
+                platformContributions.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
             }
         }
 

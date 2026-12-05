@@ -17,14 +17,12 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(UiApplicationBasePlugin::class.java)
-            plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(MultiPlatformAppBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeUiApplication> {
                 initialize { app ->
                     app.entryPoint.convention("main")
                     app.macOS()
-                    multiplatformComponents.forOperatingSystem(OperatingSystem.MacOS)
                 }
 
                 each<RealizedNativeMachineApplication> {

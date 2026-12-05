@@ -9,7 +9,6 @@ import org.gradle.api.provider.ProviderFactory
 import javax.inject.Inject
 
 abstract class DefaultNativeCliApplication @Inject constructor(
-    private val componentRegistry: MultiPlatformComponentRegistry,
     objects: ObjectFactory,
     providers: ProviderFactory,
     platforms: Consumer<PlatformContribution>,
@@ -30,7 +29,6 @@ abstract class DefaultNativeCliApplication @Inject constructor(
     }
 
     private fun register(operatingSystem: OperatingSystem): DefaultOperatingSystemTargetApplication {
-        componentRegistry.forOperatingSystem(operatingSystem)
         return appTargets.forOperatingSystem(operatingSystem)
     }
 

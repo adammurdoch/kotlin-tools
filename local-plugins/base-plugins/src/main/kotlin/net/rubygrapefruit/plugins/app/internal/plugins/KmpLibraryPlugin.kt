@@ -52,6 +52,7 @@ class KmpLibraryPlugin : Plugin<Project> {
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 MultiPlatformComponentBasePlugin.run { applyRules() }
+                JvmLibraryBasePlugin.run { applyRules() }
                 extensions.create(
                     MultiPlatformLibrary::class.java,
                     "library",

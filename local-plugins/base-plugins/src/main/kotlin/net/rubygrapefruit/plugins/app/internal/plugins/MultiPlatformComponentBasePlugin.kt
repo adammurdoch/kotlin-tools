@@ -22,11 +22,9 @@ class MultiPlatformComponentBasePlugin : Plugin<Project> {
         fun ComponentBasePlugin.Builder.applyRules() {
             platformContributions.forEachInstance<HasOsTarget> { target ->
                 for (machineTarget in target.machines) {
-                    println("-> register $machineTarget")
                     componentRegistry.registerNestedIfNotAlready(machineTarget)
                 }
             }
-            JvmComponentBasePlugin.run { applyRules() }
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.(Consumer<PlatformContribution>) -> Any) {

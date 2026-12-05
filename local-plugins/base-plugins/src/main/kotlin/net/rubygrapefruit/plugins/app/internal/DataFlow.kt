@@ -53,10 +53,6 @@ interface Consumer<in T : Any> {
     }
 }
 
-inline fun <reified T : Any> Consumer.Companion.forEachInstance(noinline action: (T) -> Unit): Consumer<Any> = Consumer.forEachInstance(T::class.java, action)
-
-inline fun <reified T : Any> Consumer.Companion.forEachInstance(consumer: Consumer<T>): Consumer<Any> = Consumer.forEachInstance(T::class.java, consumer)
-
 interface Producer<T : Any> {
     fun forEach(consumer: Consumer<T>)
 

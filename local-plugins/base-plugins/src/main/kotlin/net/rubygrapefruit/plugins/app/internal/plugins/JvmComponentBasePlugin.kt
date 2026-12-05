@@ -1,6 +1,5 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
-import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -67,11 +66,11 @@ class JvmComponentBasePlugin : Plugin<Project> {
         with(target) {
             extensions.create("jvmModules", JvmModuleRegistry::class.java)
 
-            componentRegistry.each<DefaultJvmLibrary> {
-                initialize { library ->
-                    library.targetJvmVersion.convention(Versions.libs.jvm.version)
-                }
-            }
+//            componentRegistry.each<DefaultJvmLibrary> {
+//                initialize { library ->
+//                    library.targetJvmVersion.convention(Versions.libs.jvm.version)
+//                }
+//            }
             componentRegistry.each<TopLevelJvmComponent> {
                 derive { component ->
                     javaVersion(project, component.targetJvmVersion)

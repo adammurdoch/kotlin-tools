@@ -25,7 +25,6 @@ class ComponentBasePlugin : Plugin<Project> {
             componentRegistry.each<HasDependencies> {
                 derive { component ->
                     deriveFromSourceSet(component.sourceSetName) { sourceSet ->
-                        println("-> add $component dependencies for ${sourceSet.name}")
                         sourceSet.dependencies {
                             component.dependencies.applyTo(this)
                         }
@@ -54,7 +53,6 @@ class ComponentBasePlugin : Plugin<Project> {
             // Wait until after the model object is registered before forwarding platform contributions
             val platformContributions = BufferingProducer<PlatformContribution>()
             platformContributions.forEach { value ->
-                println("-> register $value")
                 componentRegistry.registerNestedIfNotAlready(value)
             }
 

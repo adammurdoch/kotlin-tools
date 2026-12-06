@@ -6,41 +6,20 @@ import net.rubygrapefruit.plugins.app.internal.plugins.ComponentBasePlugin.Build
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 class ComponentBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             val componentRegistry = extensions.create("componentRegistry", ComponentRegistry::class.java)
-
-//            componentRegistry.each<HasTests> {
-//                derive { component ->
-//                    register(component.test)
-//                }
-//            }
-//            componentRegistry.each<HasDependencies> {
-//                derive { component ->
-//                    deriveFromSourceSet(component.sourceSetName) { sourceSet ->
-//                        sourceSet.dependencies {
-//                            component.dependencies.applyTo(this)
-//                        }
-//                    }
-//                }
-//            }
-            componentRegistry.each<HasGeneratedSource> {
-                derive { component ->
-                    deriveFromSourceSet(component.sourceSetName) { sourceSet ->
-                        sourceSet.generatedKotlin.srcDirs(component.generatedSource)
-                    }
-                }
-            }
         }
     }
 
     companion object {
         fun applyRules(builder: Builder): Rules {
             return builder.apply<Rules> {
-                val sourceSets = BufferingProducer<HasDependencies>()
+                val sourceSets = DefaultProducer<HasDependencies>()
                 platformContributions.forEach { platform ->
                     componentRegistry.registerNestedIfNotAlready(platform.main)
                     sourceSets.register(platform.main)
@@ -49,20 +28,28 @@ class ComponentBasePlugin : Plugin<Project> {
                     componentRegistry.registerNestedIfNotAlready(platform.test)
                     sourceSets.register(platform.test)
                 }
-                sourceSets.forEach { component ->
-                    println("-> add dependencies for ${component.sourceSetName}")
-                    SourceSets(project).withSourceSet(component.sourceSetName) { sourceSet, _ ->
+
+                val configuredSourceSets = BufferingProducer<HasDependencies>()
+                sourceSets.forEach(configuredSourceSets)
+                configuredSourceSets.forEach { component ->
+                    withSourceSet(component.sourceSetName) { sourceSet ->
+                        println("-> add dependencies for ${sourceSet.name}")
                         sourceSet.dependencies {
                             component.dependencies.applyTo(this)
                         }
                     }
                 }
+                configuredSourceSets.forEachInstance<HasGeneratedSource> { component ->
+                    withSourceSet(component.sourceSetName) { sourceSet ->
+                        println("-> add generated source for ${sourceSet.name}")
+                        sourceSet.generatedKotlin.srcDirs(component.generatedSource)
+                    }
+                }
                 project.afterEvaluate {
-                    println("-> after evaluate")
-                    sourceSets.forward()
+                    configuredSourceSets.forward()
                 }
 
-                DefaultRules(platformContributions)
+                DefaultRules(platformContributions, sourceSets)
             }
         }
 
@@ -91,10 +78,14 @@ class ComponentBasePlugin : Plugin<Project> {
 
     interface Rules {
         val platformContributions: Producer<PlatformContribution>
+
+        val sourceSets: Producer<HasDependencies>
     }
 
-    private class DefaultRules(override val platformContributions: Producer<PlatformContribution>) : Rules {
-    }
+    private class DefaultRules(
+        override val platformContributions: Producer<PlatformContribution>,
+        override val sourceSets: Producer<HasDependencies>
+    ) : Rules
 
     interface Builder {
         val project: Project
@@ -104,6 +95,11 @@ class ComponentBasePlugin : Plugin<Project> {
         val platformContributions: Producer<PlatformContribution>
 
         fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T
+
+        /**
+         * Runs the given action when the given source set is created or now if the source set already exists
+         */
+        fun withSourceSet(name: String, action: (KotlinSourceSet) -> Unit)
     }
 
     private class DefaultBuilder(
@@ -112,9 +108,14 @@ class ComponentBasePlugin : Plugin<Project> {
         override val platformContributions: Producer<PlatformContribution>
     ) : Builder {
         private val applied = mutableMapOf<Class<*>, Any>()
+        private val sourceSets = SourceSets(project)
 
         override fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T {
             return applied.getOrPut(type) { factory() } as T
+        }
+
+        override fun withSourceSet(name: String, action: (KotlinSourceSet) -> Unit) {
+            sourceSets.withSourceSet(name) { sourceSet, _ -> action(sourceSet) }
         }
     }
 }

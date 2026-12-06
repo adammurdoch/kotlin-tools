@@ -11,7 +11,7 @@ import javax.inject.Inject
 abstract class DefaultNativeCliApplication @Inject constructor(
     objects: ObjectFactory,
     providers: ProviderFactory,
-    platforms: Consumer<PlatformContribution>,
+    platforms: Consumer<HasPlatformTarget>,
     project: Project
 ) : MutableMultiPlatformApplication, NativeCliApplication {
     private val appTargets = NativeApplicationTargets(objects, platforms, generatedSource)

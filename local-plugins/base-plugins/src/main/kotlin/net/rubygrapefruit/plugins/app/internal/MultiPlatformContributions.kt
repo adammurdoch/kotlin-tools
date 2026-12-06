@@ -5,9 +5,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class MultiPlatformContributions(
     private val kotlin: KotlinMultiplatformExtension,
-    private val platformContributions: Consumer<PlatformContribution>
-) : Consumer<PlatformContribution> {
-    override fun register(value: PlatformContribution) {
+    private val platformContributions: Consumer<HasPlatformTarget>
+) : Consumer<HasPlatformTarget> {
+    override fun register(value: HasPlatformTarget) {
         // Declare the Kotlin targets eagerly at configuration time, so that tasks, source sets, etc. are created
         when (value) {
             is HasOsTarget -> {

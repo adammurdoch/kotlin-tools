@@ -17,7 +17,7 @@ abstract class DefaultJvmUiApplication @Inject constructor(
     objects: ObjectFactory,
     providers: ProviderFactory,
     project: Project
-) : DefaultUiApplication(objects, providers, project), MutableJvmApplication, JvmUiApplication, PlatformContribution, HasTests, HasMainSource, HasMainFunction, ProductComposition,
+) : DefaultUiApplication(objects, providers, project), MutableJvmApplication, JvmUiApplication, HasTests, HasMainSource, HasMainFunction, ProductComposition,
     HasJvmSourceSets {
     override val main = DefaultJvmSourceSet("main", generatedSource, generatedResources)
     override val test: HasDependencies = DefaultHasDependencies("test")

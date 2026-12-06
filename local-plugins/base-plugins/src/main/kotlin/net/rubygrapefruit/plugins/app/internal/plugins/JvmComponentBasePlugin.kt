@@ -41,14 +41,14 @@ class JvmComponentBasePlugin : Plugin<Project> {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply<Rules> {
                 val rules = ComponentBasePlugin.applyRules(this)
-                rules.sourceSets.forEachInstance<HasGeneratedResources> { component ->
+                rules.configuredSourceSets.forEachInstance<HasGeneratedResources> { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->
                         sourceSet.resources.srcDir(component.generatedResources)
                     }
                 }
 
                 val jvmTargets = DefaultProducer<HasJvmTarget>()
-                platformContributions.forEachInstance<HasJvmTarget>(jvmTargets)
+                platforms.forEachInstance<HasJvmTarget>(jvmTargets)
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
                 }
@@ -56,7 +56,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> PlatformContribution) {
+        fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> HasPlatformTarget) {
             ComponentBasePlugin.start(project) { platformContributions ->
                 val product = factory()
                 platformContributions.register(product)

@@ -1,6 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal
 
-class DefaultPlatformContribution(
+class DefaultPlatform(
     override val main: HasDependencies,
     override val test: HasDependencies
-) : PlatformContribution, HasMainSource, HasTests
+) : HasPlatformTarget, HasMainSource, HasTests

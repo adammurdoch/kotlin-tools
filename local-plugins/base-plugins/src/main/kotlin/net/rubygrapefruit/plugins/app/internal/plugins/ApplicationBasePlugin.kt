@@ -100,4 +100,17 @@ class ApplicationBasePlugin : Plugin<Project> {
             }
         }
     }
+
+    companion object {
+        fun applyRules(builder: ComponentBasePlugin.Builder) {
+            builder.apply<DefaultRules> {
+                platforms.forEachInstance<HasTarget> {
+                    println("-> need KSP for $it")
+                }
+                DefaultRules
+            }
+        }
+
+        private object DefaultRules
+    }
 }

@@ -7,7 +7,7 @@ import javax.inject.Inject
 
 abstract class DefaultOperatingSystemTargetApplication @Inject constructor(
     override val target: OperatingSystem
-) : NativeComponent<Dependencies>, MutableComponent, PlatformContribution, HasOsTarget, HasMainSource {
+) : NativeComponent<Dependencies>, MutableComponent, HasPlatformTarget, HasOsTarget, HasMainSource {
     override val main = DefaultSourceSet(target.mainSourceSetName, generatedSource)
 
     override val machines: List<HasMachineTarget> = target.machines.map { DefaultNativeMachineTargetApplication(it) }

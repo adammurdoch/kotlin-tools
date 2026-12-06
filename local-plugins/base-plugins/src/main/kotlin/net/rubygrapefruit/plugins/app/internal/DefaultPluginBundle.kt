@@ -10,7 +10,7 @@ import org.gradle.plugin.devel.GradlePluginDevelopmentExtension
 
 internal abstract class DefaultPluginBundle(
     private val pluginDevExtension: GradlePluginDevelopmentExtension
-) : PluginBundle, MutableComponent, TopLevelJvmComponent, PlatformContribution, HasMainSource {
+) : PluginBundle, MutableComponent, TopLevelJvmComponent, HasPlatformTarget, HasMainSource {
     abstract override val targetJvmVersion: Property<Int>
 
     @get:Nested

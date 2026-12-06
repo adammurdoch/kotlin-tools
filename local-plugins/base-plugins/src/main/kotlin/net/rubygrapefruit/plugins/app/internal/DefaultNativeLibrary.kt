@@ -7,7 +7,7 @@ import javax.inject.Inject
 
 abstract class DefaultNativeLibrary @Inject constructor(
     mainSourceSetName: String
-) : NativeLibrary, MutableComponent, PlatformContribution, HasMainSource {
+) : NativeLibrary, MutableComponent, HasPlatformTarget, HasMainSource {
     override val main = DefaultLibrarySourceSet(mainSourceSetName, generatedSource)
 
     override fun dependencies(config: LibraryDependencies.() -> Unit) {

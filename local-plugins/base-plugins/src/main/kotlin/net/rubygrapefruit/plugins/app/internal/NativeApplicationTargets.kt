@@ -6,12 +6,12 @@ import org.gradle.api.provider.SetProperty
 
 class NativeApplicationTargets(
     private val objects: ObjectFactory,
-    private val platforms: Consumer<PlatformContribution>,
+    private val platforms: Consumer<HasPlatformTarget>,
     generatedSource: SetProperty<Directory>
 ) {
     private val commonMain = DefaultSourceSet("commonMain", generatedSource)
     private val commonTest = DefaultHasDependencies("commonTest")
-    val common = DefaultPlatformContribution(commonMain, commonTest)
+    val common = DefaultPlatform(commonMain, commonTest)
     private val osComponents = mutableMapOf<OperatingSystem, DefaultOperatingSystemTargetApplication>()
 
     init {

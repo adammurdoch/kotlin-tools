@@ -19,21 +19,16 @@ class ComponentBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: Builder): Rules {
             return builder.apply<Rules> {
-                val sourceSets = DefaultProducer<HasDependencies>()
-                platformContributions.forEachInstance<HasMainSource>() { platform ->
-//                    componentRegistry.registerNestedIfNotAlready(platform.main)
-                    sourceSets.register(platform.main)
+                val configuredSourceSets = BufferingProducer<HasDependencies>()
+                platforms.forEachInstance<HasMainSource> { platform ->
+                    configuredSourceSets.register(platform.main)
                 }
-                platformContributions.forEachInstance<HasTests> { platform ->
-//                    componentRegistry.registerNestedIfNotAlready(platform.test)
-                    sourceSets.register(platform.test)
+                platforms.forEachInstance<HasTests> { platform ->
+                    configuredSourceSets.register(platform.test)
                 }
 
-                val configuredSourceSets = BufferingProducer<HasDependencies>()
-                sourceSets.forEach(configuredSourceSets)
                 configuredSourceSets.forEach { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->
-                        println("-> add dependencies for ${sourceSet.name}")
                         sourceSet.dependencies {
                             component.dependencies.applyTo(this)
                         }
@@ -41,7 +36,6 @@ class ComponentBasePlugin : Plugin<Project> {
                 }
                 configuredSourceSets.forEachInstance<HasGeneratedSource> { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->
-                        println("-> add generated source for ${sourceSet.name}")
                         sourceSet.generatedKotlin.srcDirs(component.generatedSource)
                     }
                 }
@@ -49,20 +43,20 @@ class ComponentBasePlugin : Plugin<Project> {
                     configuredSourceSets.forward()
                 }
 
-                DefaultRules(platformContributions, sourceSets)
+                DefaultRules(platforms, configuredSourceSets)
             }
         }
 
         /**
          * Factory should create the main model object for the given project.
-         * The model object should push [PlatformContribution] instances to the given consumer as they become available.
+         * The model object should push [HasPlatformTarget] instances to the given consumer as they become available.
          */
-        fun start(project: Project, factory: Builder.(Consumer<PlatformContribution>) -> Any) {
+        fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>) -> Any) {
             val componentRegistry = project.componentRegistry
 
             // Use a buffering producer, as creating the model object may produce platform contributions
             // Wait until after the model object is registered before forwarding platform contributions
-            val platformContributions = BufferingProducer<PlatformContribution>()
+            val platformContributions = BufferingProducer<HasPlatformTarget>()
             platformContributions.forEach { value ->
                 componentRegistry.registerNestedIfNotAlready(value)
             }
@@ -77,14 +71,14 @@ class ComponentBasePlugin : Plugin<Project> {
     }
 
     interface Rules {
-        val platformContributions: Producer<PlatformContribution>
+        val platformContributions: Producer<HasPlatformTarget>
 
-        val sourceSets: Producer<HasDependencies>
+        val configuredSourceSets: Producer<HasDependencies>
     }
 
     private class DefaultRules(
-        override val platformContributions: Producer<PlatformContribution>,
-        override val sourceSets: Producer<HasDependencies>
+        override val platformContributions: Producer<HasPlatformTarget>,
+        override val configuredSourceSets: Producer<HasDependencies>
     ) : Rules
 
     interface Builder {
@@ -92,7 +86,7 @@ class ComponentBasePlugin : Plugin<Project> {
 
         val componentRegistry: ComponentRegistry
 
-        val platformContributions: Producer<PlatformContribution>
+        val platforms: Producer<HasPlatformTarget>
 
         fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T
 
@@ -105,7 +99,7 @@ class ComponentBasePlugin : Plugin<Project> {
     private class DefaultBuilder(
         override val project: Project,
         override val componentRegistry: ComponentRegistry,
-        override val platformContributions: Producer<PlatformContribution>
+        override val platforms: Producer<HasPlatformTarget>
     ) : Builder {
         private val applied = mutableMapOf<Class<*>, Any>()
         private val sourceSets = SourceSets(project)

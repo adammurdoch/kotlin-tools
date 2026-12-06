@@ -8,7 +8,7 @@ import javax.inject.Inject
 
 abstract class DefaultJvmComponent<D : Dependencies> @Inject constructor(
     testSourceSetName: String
-) : JvmComponent<D>, PlatformContribution, HasTests {
+) : JvmComponent<D>, HasTarget, HasTests {
     override val test: HasDependencies = DefaultHasDependencies(testSourceSetName)
 
     @get:Nested

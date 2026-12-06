@@ -7,11 +7,11 @@ import javax.inject.Inject
 
 internal abstract class DefaultMultiPlatformLibrary @Inject constructor(
     private val factory: ObjectFactory,
-    private val platforms: Consumer<PlatformContribution>
+    private val platforms: Consumer<HasPlatformTarget>
 ) : MultiPlatformLibrary, MutableComponent {
     private val commonSource = DefaultLibrarySourceSet("commonMain", generatedSource)
     private val commonTest = DefaultHasDependencies("commonTest")
-    private val common = DefaultPlatformContribution(commonSource, commonTest)
+    private val common = DefaultPlatform(commonSource, commonTest)
     private val osComponents = mutableMapOf<OperatingSystem, DefaultNativeLibrary>()
     private var jvm: DefaultJvmLibrary? = null
     private var browser: DefaultBrowserLibrary? = null

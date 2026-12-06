@@ -60,6 +60,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
             rules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
                 app.targetJvmVersion.convention(Versions.apps.jvm.version)
             }
+            ApplicationBasePlugin.applyRules(builder)
         }
     }
 }

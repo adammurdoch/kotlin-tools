@@ -16,7 +16,7 @@ private const val JVM_PATH_IN_DISTRIBUTION = "jvm"
 class EmbeddedJvmLauncherPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            plugins.apply(ApplicationBasePlugin::class.java)
+            plugins.apply(ComponentBasePlugin::class.java)
 
             componentRegistry.each<DefaultJvmCliApplication> {
                 each<JvmCliApplicationDist> {

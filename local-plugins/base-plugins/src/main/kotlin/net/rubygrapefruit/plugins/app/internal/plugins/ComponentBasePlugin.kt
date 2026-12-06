@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry
+import net.rubygrapefruit.plugins.app.internal.plugins.ComponentBasePlugin.Builder
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -12,11 +13,6 @@ class ComponentBasePlugin : Plugin<Project> {
         with(target) {
             val componentRegistry = extensions.create("componentRegistry", ComponentRegistry::class.java)
 
-            componentRegistry.each<PlatformContribution> {
-                derive { component ->
-                    register(component.main)
-                }
-            }
             componentRegistry.each<HasTests> {
                 derive { component ->
                     register(component.test)
@@ -42,6 +38,15 @@ class ComponentBasePlugin : Plugin<Project> {
     }
 
     companion object {
+        fun applyRules(builder: Builder): Rules {
+            return builder.apply<Rules> {
+                platformContributions.forEach { platform ->
+                    componentRegistry.registerNestedIfNotAlready(platform.main)
+                }
+                DefaultRules(platformContributions)
+            }
+        }
+
         /**
          * Factory should create the main model object for the given project.
          * The model object should push [PlatformContribution] instances to the given consumer as they become available.
@@ -65,6 +70,13 @@ class ComponentBasePlugin : Plugin<Project> {
         }
     }
 
+    interface Rules {
+        val platformContributions: Producer<PlatformContribution>
+    }
+
+    private class DefaultRules(override val platformContributions: Producer<PlatformContribution>) : Rules {
+    }
+
     interface Builder {
         val project: Project
 
@@ -73,10 +85,6 @@ class ComponentBasePlugin : Plugin<Project> {
         val platformContributions: Producer<PlatformContribution>
 
         fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T
-    }
-
-    inline fun <reified T : Any> Builder.apply(noinline factory: Builder.() -> T): T {
-        return apply(T::class.java, factory)
     }
 
     private class DefaultBuilder(
@@ -90,4 +98,8 @@ class ComponentBasePlugin : Plugin<Project> {
             return applied.getOrPut(type) { factory() } as T
         }
     }
+}
+
+inline fun <reified T : Any> Builder.apply(noinline factory: Builder.() -> T): T {
+    return apply(T::class.java, factory)
 }

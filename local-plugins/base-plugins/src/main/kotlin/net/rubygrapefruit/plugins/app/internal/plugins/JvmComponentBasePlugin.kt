@@ -39,7 +39,9 @@ class JvmComponentBasePlugin : Plugin<Project> {
         }
 
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
-            return builder.apply(Rules::class.java) {
+            return builder.apply<Rules> {
+                ComponentBasePlugin.applyRules(this)
+
                 val jvmTargets = DefaultProducer<HasJvmTarget>()
                 platformContributions.forEachInstance<HasJvmTarget>(jvmTargets)
                 jvmTargets.forEach { target ->

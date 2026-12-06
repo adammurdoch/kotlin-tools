@@ -1,5 +1,5 @@
 package net.rubygrapefruit.plugins.app.internal
 
-interface HasTests {
+interface HasTests : PlatformContribution {
     val test: HasDependencies
 }

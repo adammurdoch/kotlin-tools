@@ -12,7 +12,7 @@ abstract class DefaultJvmCliApplication @Inject constructor(
     objects: ObjectFactory,
     providers: ProviderFactory,
     project: Project
-) : DefaultJvmComponent<Dependencies>("test"), MutableJvmApplication, JvmCliApplication, HasMainFunction {
+) : DefaultJvmComponent<Dependencies>("test"), MutableJvmApplication, JvmCliApplication, HasMainSource, HasMainFunction {
     override val distributionContainer = DistributionContainer(project.tasks, objects, providers)
     override val runtimeModulePath: ConfigurableFileCollection = objects.fileCollection()
 

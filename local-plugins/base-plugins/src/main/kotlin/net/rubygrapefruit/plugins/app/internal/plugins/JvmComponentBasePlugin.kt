@@ -40,7 +40,12 @@ class JvmComponentBasePlugin : Plugin<Project> {
 
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply<Rules> {
-                ComponentBasePlugin.applyRules(this)
+                val rules = ComponentBasePlugin.applyRules(this)
+                rules.sourceSets.forEachInstance<HasGeneratedResources> { component ->
+                    withSourceSet(component.sourceSetName) { sourceSet ->
+                        sourceSet.resources.srcDir(component.generatedResources)
+                    }
+                }
 
                 val jvmTargets = DefaultProducer<HasJvmTarget>()
                 platformContributions.forEachInstance<HasJvmTarget>(jvmTargets)
@@ -73,13 +78,6 @@ class JvmComponentBasePlugin : Plugin<Project> {
             componentRegistry.each<TopLevelJvmComponent> {
                 derive { component ->
                     javaVersion(project, component.targetJvmVersion)
-                }
-            }
-            componentRegistry.each<HasGeneratedResources> {
-                derive { component ->
-                    deriveFromSourceSet(component.sourceSetName) { sourceSet ->
-                        sourceSet.resources.srcDir(component.generatedResources)
-                    }
                 }
             }
             componentRegistry.each<HasJvmSourceSets> {

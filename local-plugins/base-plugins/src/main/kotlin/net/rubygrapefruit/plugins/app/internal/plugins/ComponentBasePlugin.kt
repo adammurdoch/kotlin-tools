@@ -12,7 +12,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 class ComponentBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            val componentRegistry = extensions.create("componentRegistry", ComponentRegistry::class.java)
+            extensions.create("componentRegistry", ComponentRegistry::class.java)
         }
     }
 
@@ -20,12 +20,12 @@ class ComponentBasePlugin : Plugin<Project> {
         fun applyRules(builder: Builder): Rules {
             return builder.apply<Rules> {
                 val sourceSets = DefaultProducer<HasDependencies>()
-                platformContributions.forEach { platform ->
-                    componentRegistry.registerNestedIfNotAlready(platform.main)
+                platformContributions.forEachInstance<HasMainSource>() { platform ->
+//                    componentRegistry.registerNestedIfNotAlready(platform.main)
                     sourceSets.register(platform.main)
                 }
                 platformContributions.forEachInstance<HasTests> { platform ->
-                    componentRegistry.registerNestedIfNotAlready(platform.test)
+//                    componentRegistry.registerNestedIfNotAlready(platform.test)
                     sourceSets.register(platform.test)
                 }
 

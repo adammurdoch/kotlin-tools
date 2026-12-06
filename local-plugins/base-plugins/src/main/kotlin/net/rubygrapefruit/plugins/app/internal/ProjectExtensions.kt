@@ -5,7 +5,6 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.api.tasks.TaskContainer
 import org.gradle.api.tasks.TaskProvider
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 val Project.componentRegistry: ComponentRegistry
@@ -13,9 +12,6 @@ val Project.componentRegistry: ComponentRegistry
 
 val Project.kotlin: KotlinMultiplatformExtension
     get() = extensions.getByType(KotlinMultiplatformExtension::class.java)
-
-val Project.jvmKotlin: KotlinJvmProjectExtension
-    get() = extensions.getByType(KotlinJvmProjectExtension::class.java)
 
 inline fun <reified T : DefaultTask> TaskContainer.registering(name: String, crossinline action: T.() -> Unit): TaskProvider<T> {
     return register(name, T::class.java) { task -> action(task) }

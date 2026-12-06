@@ -13,20 +13,20 @@ class ComponentBasePlugin : Plugin<Project> {
         with(target) {
             val componentRegistry = extensions.create("componentRegistry", ComponentRegistry::class.java)
 
-            componentRegistry.each<HasTests> {
-                derive { component ->
-                    register(component.test)
-                }
-            }
-            componentRegistry.each<HasDependencies> {
-                derive { component ->
-                    deriveFromSourceSet(component.sourceSetName) { sourceSet ->
-                        sourceSet.dependencies {
-                            component.dependencies.applyTo(this)
-                        }
-                    }
-                }
-            }
+//            componentRegistry.each<HasTests> {
+//                derive { component ->
+//                    register(component.test)
+//                }
+//            }
+//            componentRegistry.each<HasDependencies> {
+//                derive { component ->
+//                    deriveFromSourceSet(component.sourceSetName) { sourceSet ->
+//                        sourceSet.dependencies {
+//                            component.dependencies.applyTo(this)
+//                        }
+//                    }
+//                }
+//            }
             componentRegistry.each<HasGeneratedSource> {
                 derive { component ->
                     deriveFromSourceSet(component.sourceSetName) { sourceSet ->
@@ -40,9 +40,28 @@ class ComponentBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: Builder): Rules {
             return builder.apply<Rules> {
+                val sourceSets = BufferingProducer<HasDependencies>()
                 platformContributions.forEach { platform ->
                     componentRegistry.registerNestedIfNotAlready(platform.main)
+                    sourceSets.register(platform.main)
                 }
+                platformContributions.forEachInstance<HasTests> { platform ->
+                    componentRegistry.registerNestedIfNotAlready(platform.test)
+                    sourceSets.register(platform.test)
+                }
+                sourceSets.forEach { component ->
+                    println("-> add dependencies for ${component.sourceSetName}")
+                    SourceSets(project).withSourceSet(component.sourceSetName) { sourceSet, _ ->
+                        sourceSet.dependencies {
+                            component.dependencies.applyTo(this)
+                        }
+                    }
+                }
+                project.afterEvaluate {
+                    println("-> after evaluate")
+                    sourceSets.forward()
+                }
+
                 DefaultRules(platformContributions)
             }
         }

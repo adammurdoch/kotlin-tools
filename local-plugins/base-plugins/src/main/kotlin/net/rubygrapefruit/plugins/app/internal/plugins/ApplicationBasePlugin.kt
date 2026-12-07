@@ -10,6 +10,7 @@ import net.rubygrapefruit.plugins.app.metadata.MainFunction
 import net.rubygrapefruit.plugins.app.metadata.Names
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import java.io.Serializable
 
 class ApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -105,18 +106,46 @@ class ApplicationBasePlugin : Plugin<Project> {
                     // This has to be done eagerly
                     project.dependencies.add(target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
                 }
-                val targets = DefaultProducer<RealizedTarget>()
-                targets.forEach {
-                    println("-> compilations for ${it.target}: ${it.kotlin.compilations.toList()}")
+
+                val collected = project.objects.listProperty(TargetMain::class.java)
+
+                val compilations = DefaultProducer<RealizedCompilation>()
+                compilations.forEach { target ->
+                    val kotlinTargetName = target.kotlin.target.name
+                    builder.project.afterEvaluate {
+                        println("-> compilation for ${target.target}: ${target.kotlin}")
+                        val kspTask = project.tasks.named(target.kspTaskName, KspAATask::class.java)
+                        val mainFunctions = kspTask.flatMap {
+                            it.kspConfig.resourceOutputDir.map {
+                                val metadataFile = it.file(Names.metadataFileName + ".json").asFile
+                                Json.decodeFromString<List<MainFunction>>(metadataFile.readText()).map {
+                                    TargetMain(it, kotlinTargetName)
+                                }
+                            }
+                        }
+                        collected.addAll(mainFunctions)
+                    }
                 }
-                DefaultRules(targets)
+
+                project.tasks.register("showMain") {
+                    it.inputs.property("collected", collected)
+                    it.doLast {
+                        for (mainFunction in collected.get()) {
+                            println("-> $mainFunction")
+                        }
+                    }
+                }
+
+                DefaultRules(compilations)
             }
         }
 
+        private data class TargetMain(val mainFunction: MainFunction, val kotlinTarget: String) : Serializable
+
         interface Rules {
-            val targets: Consumer<RealizedTarget>
+            val targets: Consumer<RealizedCompilation>
         }
 
-        private class DefaultRules(override val targets: Consumer<RealizedTarget>) : Rules
+        private class DefaultRules(override val targets: Consumer<RealizedCompilation>) : Rules
     }
 }

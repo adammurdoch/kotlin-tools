@@ -39,7 +39,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
         }
 
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
-            return builder.apply<Rules> {
+            return builder.apply {
                 val rules = ComponentBasePlugin.applyRules(this)
                 rules.configuredSourceSets.forEachInstance<HasGeneratedResources> { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->

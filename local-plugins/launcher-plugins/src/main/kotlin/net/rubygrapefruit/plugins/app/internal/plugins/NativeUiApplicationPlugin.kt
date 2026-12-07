@@ -17,7 +17,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(UiApplicationBasePlugin::class.java)
-            plugins.apply(MultiPlatformAppBasePlugin::class.java)
+            plugins.apply(MultiPlatformApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeUiApplication> {
                 initialize { app ->
@@ -67,8 +67,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             }
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
-                MultiPlatformComponentBasePlugin.applyRules(this)
-                ApplicationBasePlugin.applyRules(this)
+                MultiPlatformApplicationBasePlugin.applyRules(this)
                 extensions.create(
                     NativeUIApplication::class.java,
                     "application",

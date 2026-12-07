@@ -16,7 +16,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
-            plugins.apply(MultiPlatformAppBasePlugin::class.java)
+            plugins.apply(MultiPlatformApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeCliApplication> {
                 each<RealizedNativeExecutable> {
@@ -52,8 +52,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
             }
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
-                MultiPlatformComponentBasePlugin.applyRules(this)
-                ApplicationBasePlugin.applyRules(this)
+                MultiPlatformApplicationBasePlugin.applyRules(this)
                 extensions.create(
                     NativeCliApplication::class.java,
                     "application",

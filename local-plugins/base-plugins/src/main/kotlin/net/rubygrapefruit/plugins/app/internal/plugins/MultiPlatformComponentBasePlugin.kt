@@ -5,11 +5,12 @@ import org.gradle.api.Project
 
 class MultiPlatformComponentBasePlugin {
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder) {
-            builder.apply {
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply {
                 val rules = ComponentBasePlugin.applyRules(this)
                 JvmComponentBasePlugin.applyRules(this)
                 rules.platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
+                DefaultRules
             }
         }
 
@@ -20,4 +21,8 @@ class MultiPlatformComponentBasePlugin {
             }
         }
     }
+
+    interface Rules
+
+    private object DefaultRules : Rules
 }

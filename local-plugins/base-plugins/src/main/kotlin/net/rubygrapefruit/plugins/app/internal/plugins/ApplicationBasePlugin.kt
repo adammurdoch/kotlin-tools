@@ -98,17 +98,25 @@ class ApplicationBasePlugin : Plugin<Project> {
     }
 
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder) {
-            builder.apply {
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply {
                 val rules = ComponentBasePlugin.applyRules(this)
                 rules.platforms.forEachInstance<HasTarget> { target ->
                     // This has to be done eagerly
                     project.dependencies.add(target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
                 }
-                DefaultRules
+                val targets = DefaultProducer<RealizedTarget>()
+                targets.forEach {
+                    println("-> compilations for ${it.target}: ${it.kotlin.compilations.toList()}")
+                }
+                DefaultRules(targets)
             }
         }
 
-        private object DefaultRules
+        interface Rules {
+            val targets: Consumer<RealizedTarget>
+        }
+
+        private class DefaultRules(override val targets: Consumer<RealizedTarget>) : Rules
     }
 }

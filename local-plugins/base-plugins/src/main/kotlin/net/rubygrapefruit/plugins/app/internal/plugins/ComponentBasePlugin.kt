@@ -18,7 +18,7 @@ class ComponentBasePlugin : Plugin<Project> {
 
     companion object {
         fun applyRules(builder: Builder): Rules {
-            return builder.apply<Rules> {
+            return builder.apply {
                 val configuredSourceSets = BufferingProducer<HasDependencies>()
                 platforms.forEachInstance<HasMainSource> { platform ->
                     configuredSourceSets.register(platform.main)

@@ -7,6 +7,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 class JvmApplicationBasePlugin : Plugin<Project> {
@@ -56,11 +57,18 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
-            val rules = JvmComponentBasePlugin.applyRules(builder)
-            rules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
+            val rules = ComponentBasePlugin.applyRules(builder)
+
+            JvmComponentBasePlugin.applyRules(builder)
+            rules.platforms.forEachInstance<MutableJvmApplication> { app ->
                 app.targetJvmVersion.convention(Versions.apps.jvm.version)
             }
-            ApplicationBasePlugin.applyRules(builder)
+
+            val kotlin = builder.project.extensions.getByType(KotlinJvmExtension::class.java)
+            val appRules = ApplicationBasePlugin.applyRules(builder)
+            rules.platforms.forEachInstance<HasJvmTarget> { target ->
+                appRules.targets.register(RealizedTarget(kotlin.target, target))
+            }
         }
     }
 }

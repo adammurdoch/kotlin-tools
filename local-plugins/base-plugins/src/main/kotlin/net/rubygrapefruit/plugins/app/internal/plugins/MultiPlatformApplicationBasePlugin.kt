@@ -4,11 +4,12 @@ import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.internal.*
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
-class MultiPlatformAppBasePlugin : Plugin<Project> {
+class MultiPlatformApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             componentRegistry.each<MutableMultiPlatformApplication> {
@@ -48,6 +49,20 @@ class MultiPlatformAppBasePlugin : Plugin<Project> {
                         registerSibling(RealizedNativeExecutable(target.canBuildOnHost, machine, buildType, executable, target.entryPoint, binaryFile))
                     }
                 }
+            }
+        }
+    }
+
+    companion object {
+        fun applyRules(builder: ComponentBasePlugin.Builder) {
+            val rules = ComponentBasePlugin.applyRules(builder)
+            MultiPlatformComponentBasePlugin.applyRules(builder)
+
+            val appRules = ApplicationBasePlugin.applyRules(builder)
+
+            val kotlin = builder.project.extensions.getByType(KotlinMultiplatformExtension::class.java)
+            rules.platforms.forEachInstance<HasMachineTarget> { target ->
+                appRules.targets.register(RealizedTarget(kotlin.targets.getByName(target.target.kotlinTarget), target))
             }
         }
     }

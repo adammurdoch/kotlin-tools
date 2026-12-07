@@ -18,6 +18,9 @@ internal abstract class DefaultPluginBundle(
 
     override val main = DefaultLibrarySourceSet("main", generatedSource)
 
+    override val kspConfigurationName: String
+        get() = "ksp"
+
     override fun plugin(id: String, implementation: String) {
         val pluginDeclaration = pluginDevExtension.plugins.create(id)
         pluginDeclaration.id = id

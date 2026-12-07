@@ -3,7 +3,7 @@ package net.rubygrapefruit.plugins.app.internal
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-class MultiPlatformContributions(
+class MultiPlatformTargets(
     private val kotlin: KotlinMultiplatformExtension,
     private val platformContributions: Consumer<HasPlatformTarget>
 ) : Consumer<HasPlatformTarget> {
@@ -24,6 +24,10 @@ class MultiPlatformContributions(
                         WindowsX64 -> kotlin.mingwX64()
                     }
                 }
+                platformContributions.register(value)
+                for (target in value.machines) {
+                    platformContributions.register(target)
+                }
             }
 
             is HasBrowserTarget -> {
@@ -34,6 +38,7 @@ class MultiPlatformContributions(
                         }
                     }
                 }
+                platformContributions.register(value)
             }
 
             is HasJvmTarget -> {
@@ -41,8 +46,13 @@ class MultiPlatformContributions(
                     it.languageVersion.convention(value.targetJvmVersion.map { JavaLanguageVersion.of(it) })
                 }
                 kotlin.jvm()
+                platformContributions.register(value)
+            }
+
+            // For example, common
+            else -> {
+                platformContributions.register(value)
             }
         }
-        platformContributions.register(value)
     }
 }

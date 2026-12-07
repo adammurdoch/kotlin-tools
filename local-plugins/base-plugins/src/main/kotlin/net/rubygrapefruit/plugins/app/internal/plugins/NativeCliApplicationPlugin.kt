@@ -53,6 +53,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 MultiPlatformComponentBasePlugin.applyRules(this)
+                ApplicationBasePlugin.applyRules(this)
                 extensions.create(
                     NativeCliApplication::class.java,
                     "application",

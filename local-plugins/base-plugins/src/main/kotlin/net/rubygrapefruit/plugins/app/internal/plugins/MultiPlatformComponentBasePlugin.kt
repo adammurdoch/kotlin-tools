@@ -9,18 +9,13 @@ class MultiPlatformComponentBasePlugin {
             builder.apply {
                 ComponentBasePlugin.applyRules(this)
                 JvmComponentBasePlugin.applyRules(this)
-                platforms.forEachInstance<HasOsTarget> { target ->
-                    for (machineTarget in target.machines) {
-                        componentRegistry.registerNestedIfNotAlready(machineTarget)
-                    }
-                }
                 platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
             }
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.(Consumer<HasPlatformTarget>) -> Any) {
             ComponentBasePlugin.start(project) { platformContributions ->
-                val declaring = MultiPlatformContributions(project.kotlin, platformContributions)
+                val declaring = MultiPlatformTargets(project.kotlin, platformContributions)
                 factory(declaring)
             }
         }

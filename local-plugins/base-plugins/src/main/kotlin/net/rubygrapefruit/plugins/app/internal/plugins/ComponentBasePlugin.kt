@@ -54,19 +54,19 @@ class ComponentBasePlugin : Plugin<Project> {
         fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>) -> Any) {
             val componentRegistry = project.componentRegistry
 
-            // Use a buffering producer, as creating the model object may produce platform contributions
-            // Wait until after the model object is registered before forwarding platform contributions
-            val platformContributions = BufferingProducer<HasPlatformTarget>()
-            platformContributions.forEach { value ->
+            // Use a buffering producer, as creating the model object may produce platform targets
+            // Wait until after the model object is registered before forwarding platform targets
+            val platformTargets = BufferingProducer<HasPlatformTarget>()
+            platformTargets.forEach { value ->
                 componentRegistry.registerNestedIfNotAlready(value)
             }
 
-            val builder = DefaultBuilder(project, componentRegistry, platformContributions)
-            val product = builder.factory(platformContributions)
+            val builder = DefaultBuilder(project, componentRegistry, platformTargets)
+            val product = builder.factory(platformTargets)
 
             componentRegistry.register(product)
 
-            platformContributions.forward()
+            platformTargets.forward()
         }
     }
 

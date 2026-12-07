@@ -20,25 +20,25 @@ class ApplicationBasePlugin : Plugin<Project> {
             repositories.mavenCentral()
 
             componentRegistry.each<HasMainFunction> {
-                initialize { function ->
-                    // This has to be done eagerly
-                    dependencies.add(function.kspConfigurationName, Versions.libs.coordinates("source-processor"))
-                }
-                derive { function ->
-                    val kspTask = tasks.named(function.kspTaskName, KspAATask::class.java)
-                    val mainFunction = kspTask.flatMap {
-                        it.kspConfig.resourceOutputDir.map {
-                            val metadataFile = it.file(Names.metadataFileName + ".json").asFile
-                            val functions = Json.decodeFromString<List<MainFunction>>(metadataFile.readText())
-                            when (functions.size) {
-                                1 -> functions.first()
-                                0 -> throw IllegalStateException("Did not find any main() functions")
-                                else -> throw IllegalStateException("Found ${functions.size} main() functions, expected one")
+//                initialize { function ->
+//                This has to be done eagerly
+//                    dependencies.add(function.kspConfigurationName, Versions.libs.coordinates("source-processor"))
+//                }
+                        derive { function ->
+                            val kspTask = tasks.named(function.kspTaskName, KspAATask::class.java)
+                            val mainFunction = kspTask.flatMap {
+                                it.kspConfig.resourceOutputDir.map {
+                                    val metadataFile = it.file(Names.metadataFileName + ".json").asFile
+                                    val functions = Json.decodeFromString<List<MainFunction>>(metadataFile.readText())
+                                    when (functions.size) {
+                                        1 -> functions.first()
+                                        0 -> throw IllegalStateException("Did not find any main() functions")
+                                        else -> throw IllegalStateException("Found ${functions.size} main() functions, expected one")
+                                    }
+                                }
                             }
+                            register(ApplicationMainFunction(mainFunction))
                         }
-                    }
-                    register(ApplicationMainFunction(mainFunction))
-                }
             }
 
             componentRegistry.each<MutableApplication> {
@@ -104,8 +104,9 @@ class ApplicationBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
             builder.apply<DefaultRules> {
-                platforms.forEachInstance<HasTarget> {
-                    println("-> need KSP for $it")
+                platforms.forEachInstance<HasTarget> { target ->
+                    // This has to be done eagerly
+                    project.dependencies.add(target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
                 }
                 DefaultRules
             }

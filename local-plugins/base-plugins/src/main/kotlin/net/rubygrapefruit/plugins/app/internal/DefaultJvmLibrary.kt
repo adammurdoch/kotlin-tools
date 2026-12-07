@@ -11,6 +11,9 @@ abstract class DefaultJvmLibrary @Inject constructor(
 ) : DefaultJvmComponent<LibraryDependencies>(testSourceSetName), JvmLibrary, HasJvmTarget, HasMainSource, MutableComponent {
     override val main = DefaultJvmLibrarySourceSet(mainSourceSetName, generatedSource, generatedResources)
 
+    override val kspConfigurationName: String
+        get() = "ksp"
+
     override fun dependencies(config: LibraryDependencies.() -> Unit) {
         main.dependencies.config()
     }

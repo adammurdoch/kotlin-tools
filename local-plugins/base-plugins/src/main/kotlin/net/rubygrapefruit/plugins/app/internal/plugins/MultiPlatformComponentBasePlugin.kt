@@ -7,9 +7,9 @@ class MultiPlatformComponentBasePlugin {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
             builder.apply {
-                ComponentBasePlugin.applyRules(this)
+                val rules = ComponentBasePlugin.applyRules(this)
                 JvmComponentBasePlugin.applyRules(this)
-                platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
+                rules.platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
             }
         }
 

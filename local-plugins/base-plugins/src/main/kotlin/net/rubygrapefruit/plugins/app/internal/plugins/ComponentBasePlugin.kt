@@ -71,13 +71,13 @@ class ComponentBasePlugin : Plugin<Project> {
     }
 
     interface Rules {
-        val platformContributions: Producer<HasPlatformTarget>
+        val platforms: Producer<HasPlatformTarget>
 
         val configuredSourceSets: Producer<HasDependencies>
     }
 
     private class DefaultRules(
-        override val platformContributions: Producer<HasPlatformTarget>,
+        override val platforms: Producer<HasPlatformTarget>,
         override val configuredSourceSets: Producer<HasDependencies>
     ) : Rules
 

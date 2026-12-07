@@ -48,7 +48,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 }
 
                 val jvmTargets = DefaultProducer<HasJvmTarget>()
-                platforms.forEachInstance<HasJvmTarget>(jvmTargets)
+                rules.platforms.forEachInstance<HasJvmTarget>(jvmTargets)
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
                 }
@@ -56,7 +56,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> HasPlatformTarget) {
+        fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> HasJvmTarget) {
             ComponentBasePlugin.start(project) { platformContributions ->
                 val product = factory()
                 platformContributions.register(product)

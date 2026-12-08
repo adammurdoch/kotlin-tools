@@ -121,7 +121,7 @@ private fun runJvm(bundlePath: String, jvmDirPath: String, mainClass: String, ar
         if (hasException) {
             exit(1)
         } else {
-            exit(1)
+            exit(0)
         }
     }
 }

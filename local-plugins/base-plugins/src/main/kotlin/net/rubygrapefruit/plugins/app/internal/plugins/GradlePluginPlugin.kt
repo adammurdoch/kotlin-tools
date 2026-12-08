@@ -26,6 +26,7 @@ class GradlePluginPlugin : Plugin<Project> {
 
             JvmComponentBasePlugin.start(project) {
                 JvmComponentBasePlugin.applyRules(this)
+                JvmSingleComponentBasePlugin.applyRules(this)
                 val pluginDevExtension = extensions.getByType(GradlePluginDevelopmentExtension::class.java)
                 val bundle = extensions.create(
                     PluginBundle::class.java,

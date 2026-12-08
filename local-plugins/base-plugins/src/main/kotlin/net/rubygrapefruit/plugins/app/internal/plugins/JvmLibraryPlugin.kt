@@ -20,6 +20,7 @@ class JvmLibraryPlugin : Plugin<Project> {
 
             JvmComponentBasePlugin.start(project) {
                 JvmLibraryBasePlugin.applyRules(this)
+                JvmSingleComponentBasePlugin.applyRules(this)
                 val lib = extensions.create(
                     JvmLibrary::class.java,
                     "library",

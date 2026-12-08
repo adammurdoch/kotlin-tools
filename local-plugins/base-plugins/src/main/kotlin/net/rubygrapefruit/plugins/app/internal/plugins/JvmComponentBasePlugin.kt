@@ -51,28 +51,31 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
                 }
-                jvmTargets.forEachInstance<HasJvmSourceSets> { target ->
-                    builder.project.afterEvaluate {
-                        target.visitOtherSourceSets { sourceSet ->
-                            println("-> define source set $sourceSet")
-                            val jvmTarget = builder.project.extensions.getByType(KotlinJvmProjectExtension::class.java).target
 
-                            val compilation = jvmTarget.compilations.create(sourceSet.name)
-                            compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
-                            compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
+                val realizedJvmTargets = DefaultProducer<RealizedJvmTarget>()
+                realizedJvmTargets.forEach { target ->
+                    println("-> jvm target: ${target.target}")
+                    if (target.target is HasJvmSourceSets) {
+                        builder.project.afterEvaluate {
+                            target.target.visitOtherSourceSets { sourceSet ->
+                                println("-> define source set $sourceSet")
+                                val compilation = target.kotlin.compilations.create(sourceSet.name)
+                                compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
+                                compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
 
-                            val mainCompilation = jvmTarget.compilations.getByName("main")
-                            compilation.defaultSourceSet.dependencies {
-                                implementation(mainCompilation.output.classesDirs)
-                            }
+                                val mainCompilation = target.kotlin.compilations.getByName("main")
+                                compilation.defaultSourceSet.dependencies {
+                                    implementation(mainCompilation.output.classesDirs)
+                                }
 
-                            builder.project.tasks.named("jar", Jar::class.java) {
-                                it.from(compilation.output.classesDirs)
+                                builder.project.tasks.named("jar", Jar::class.java) {
+                                    it.from(compilation.output.classesDirs)
+                                }
                             }
                         }
                     }
                 }
-                DefaultRules(jvmTargets)
+                DefaultRules(jvmTargets, realizedJvmTargets)
             }
         }
 
@@ -86,9 +89,11 @@ class JvmComponentBasePlugin : Plugin<Project> {
 
         interface Rules {
             val jvmTargets: Producer<HasJvmTarget>
+
+            val realizedTargets: Consumer<RealizedJvmTarget>
         }
 
-        private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>) : Rules
+        private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>, override val realizedTargets: Consumer<RealizedJvmTarget>) : Rules
     }
 
     override fun apply(target: Project) {
@@ -100,12 +105,6 @@ class JvmComponentBasePlugin : Plugin<Project> {
                     javaVersion(project, component.targetJvmVersion)
                 }
             }
-//            componentRegistry.each<HasJvmSourceSets> {
-//                derive { component ->
-//                    component.visitOtherSourceSets { sourceSet ->
-//                    }
-//                }
-//            }
         }
     }
 }

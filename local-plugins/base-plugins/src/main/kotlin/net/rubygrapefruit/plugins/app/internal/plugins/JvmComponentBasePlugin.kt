@@ -51,6 +51,27 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
                 }
+                jvmTargets.forEachInstance<HasJvmSourceSets> { target ->
+                    builder.project.afterEvaluate {
+                        target.visitOtherSourceSets { sourceSet ->
+                            println("-> define source set $sourceSet")
+                            val jvmTarget = builder.project.extensions.getByType(KotlinJvmProjectExtension::class.java).target
+
+                            val compilation = jvmTarget.compilations.create(sourceSet.name)
+                            compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
+                            compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
+
+                            val mainCompilation = jvmTarget.compilations.getByName("main")
+                            compilation.defaultSourceSet.dependencies {
+                                implementation(mainCompilation.output.classesDirs)
+                            }
+
+                            builder.project.tasks.named("jar", Jar::class.java) {
+                                it.from(compilation.output.classesDirs)
+                            }
+                        }
+                    }
+                }
                 DefaultRules(jvmTargets)
             }
         }
@@ -79,26 +100,12 @@ class JvmComponentBasePlugin : Plugin<Project> {
                     javaVersion(project, component.targetJvmVersion)
                 }
             }
-            componentRegistry.each<HasJvmSourceSets> {
-                derive { component ->
-                    component.visitOtherSourceSets { sourceSet ->
-                        val jvmTarget = extensions.getByType(KotlinJvmProjectExtension::class.java).target
-
-                        val compilation = jvmTarget.compilations.create(sourceSet.name)
-                        compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
-                        compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
-
-                        val mainCompilation = jvmTarget.compilations.getByName("main")
-                        compilation.defaultSourceSet.dependencies {
-                            implementation(mainCompilation.output.classesDirs)
-                        }
-
-                        tasks.named("jar", Jar::class.java) {
-                            it.from(compilation.output.classesDirs)
-                        }
-                    }
-                }
-            }
+//            componentRegistry.each<HasJvmSourceSets> {
+//                derive { component ->
+//                    component.visitOtherSourceSets { sourceSet ->
+//                    }
+//                }
+//            }
         }
     }
 }

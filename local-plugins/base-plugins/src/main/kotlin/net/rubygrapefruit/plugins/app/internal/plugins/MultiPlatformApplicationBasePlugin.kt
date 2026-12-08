@@ -63,11 +63,11 @@ class MultiPlatformApplicationBasePlugin : Plugin<Project> {
             baseRules.targets.forEachInstance<HasMachineTarget> { target ->
                 val kotlinTargetName = target.target.kotlinTarget
                 val main = kotlin.targets.getByName(kotlinTargetName).compilations.getByName("main")
-                appRules.targets.register(RealizedCompilation(main, target, "kspKotlin${kotlinTargetName.capitalized()}"))
+                appRules.compilations.register(RealizedCompilation(main, target, "kspKotlin${kotlinTargetName.capitalized()}"))
             }
             baseRules.targets.forEachInstance<HasJvmTarget> { target ->
                 val main = kotlin.jvm().compilations.getByName("main")
-                appRules.targets.register(RealizedCompilation(main, target, "kspKotlinJvm"))
+                appRules.compilations.register(RealizedCompilation(main, target, "kspKotlinJvm"))
             }
         }
     }

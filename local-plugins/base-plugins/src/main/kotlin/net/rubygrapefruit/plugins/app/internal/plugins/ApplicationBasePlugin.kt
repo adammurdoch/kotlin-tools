@@ -143,9 +143,9 @@ class ApplicationBasePlugin : Plugin<Project> {
         private data class TargetMain(val mainFunction: MainFunction, val kotlinTarget: String) : Serializable
 
         interface Rules {
-            val targets: Consumer<RealizedCompilation>
+            val compilations: Consumer<RealizedCompilation>
         }
 
-        private class DefaultRules(override val targets: Consumer<RealizedCompilation>) : Rules
+        private class DefaultRules(override val compilations: Consumer<RealizedCompilation>) : Rules
     }
 }

@@ -66,7 +66,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
             val kotlin = builder.project.extensions.getByType(KotlinJvmProjectExtension::class.java)
             baseRules.jvmTargets.forEachInstance<HasJvmTarget> { target ->
                 val main = kotlin.target.compilations.getByName("main")
-                appRules.targets.register(RealizedCompilation(main, target, "kspKotlin"))
+                appRules.compilations.register(RealizedCompilation(main, target, "kspKotlin"))
             }
         }
     }

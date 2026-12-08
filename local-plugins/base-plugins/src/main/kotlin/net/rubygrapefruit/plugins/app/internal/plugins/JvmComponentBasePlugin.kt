@@ -47,8 +47,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
                     }
                 }
 
-                val jvmTargets = DefaultProducer<HasJvmTarget>()
-                rules.platforms.forEachInstance<HasJvmTarget>(jvmTargets)
+                val jvmTargets = rules.platforms.filter<HasJvmTarget>()
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
                 }

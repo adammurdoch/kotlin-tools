@@ -7,7 +7,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 class JvmApplicationBasePlugin : Plugin<Project> {
@@ -57,16 +57,14 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
-            val rules = ComponentBasePlugin.applyRules(builder)
-
-            JvmComponentBasePlugin.applyRules(builder)
-            rules.platforms.forEachInstance<MutableJvmApplication> { app ->
+            val baseRules = JvmComponentBasePlugin.applyRules(builder)
+            baseRules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
                 app.targetJvmVersion.convention(Versions.apps.jvm.version)
             }
 
-            val kotlin = builder.project.extensions.getByType(KotlinJvmExtension::class.java)
             val appRules = ApplicationBasePlugin.applyRules(builder)
-            rules.platforms.forEachInstance<HasJvmTarget> { target ->
+            val kotlin = builder.project.extensions.getByType(KotlinJvmProjectExtension::class.java)
+            baseRules.jvmTargets.forEachInstance<HasJvmTarget> { target ->
                 val main = kotlin.target.compilations.getByName("main")
                 appRules.targets.register(RealizedCompilation(main, target, "kspKotlin"))
             }

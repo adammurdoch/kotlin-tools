@@ -56,18 +56,16 @@ class MultiPlatformApplicationBasePlugin : Plugin<Project> {
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
-            val rules = ComponentBasePlugin.applyRules(builder)
-            MultiPlatformComponentBasePlugin.applyRules(builder)
-
+            val baseRules = MultiPlatformComponentBasePlugin.applyRules(builder)
             val appRules = ApplicationBasePlugin.applyRules(builder)
 
             val kotlin = builder.project.extensions.getByType(KotlinMultiplatformExtension::class.java)
-            rules.platforms.forEachInstance<HasMachineTarget> { target ->
+            baseRules.targets.forEachInstance<HasMachineTarget> { target ->
                 val kotlinTargetName = target.target.kotlinTarget
                 val main = kotlin.targets.getByName(kotlinTargetName).compilations.getByName("main")
                 appRules.targets.register(RealizedCompilation(main, target, "kspKotlin${kotlinTargetName.capitalized()}"))
             }
-            rules.platforms.forEachInstance<HasJvmTarget> { target ->
+            baseRules.targets.forEachInstance<HasJvmTarget> { target ->
                 val main = kotlin.jvm().compilations.getByName("main")
                 appRules.targets.register(RealizedCompilation(main, target, "kspKotlinJvm"))
             }

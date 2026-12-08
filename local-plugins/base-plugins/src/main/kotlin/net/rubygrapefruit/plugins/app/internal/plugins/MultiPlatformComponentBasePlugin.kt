@@ -10,7 +10,7 @@ class MultiPlatformComponentBasePlugin {
                 val rules = ComponentBasePlugin.applyRules(this)
                 JvmComponentBasePlugin.applyRules(this)
                 rules.platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
-                DefaultRules
+                DefaultRules(rules.platforms.filter<HasTarget>())
             }
         }
 
@@ -22,7 +22,9 @@ class MultiPlatformComponentBasePlugin {
         }
     }
 
-    interface Rules
+    interface Rules {
+        val targets: Producer<HasTarget>
+    }
 
-    private object DefaultRules : Rules
+    private class DefaultRules(override val targets: Producer<HasTarget>) : Rules
 }

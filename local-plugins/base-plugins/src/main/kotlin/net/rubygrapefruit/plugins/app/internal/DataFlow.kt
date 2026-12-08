@@ -67,14 +67,20 @@ interface Producer<T : Any> {
     fun <S : Any> forEachInstance(type: Class<S>, consumer: Consumer<S>) {
         forEach(Consumer.forEachInstance(type, consumer))
     }
+
+    fun <S : Any> filter(type: Class<S>): Producer<S> {
+        val producer = DefaultProducer<S>()
+        forEachInstance(type, producer)
+        return producer
+    }
 }
 
 inline fun <reified T : Any> Producer<*>.forEachInstance(noinline action: (T) -> Unit) {
     forEachInstance(T::class.java, action)
 }
 
-inline fun <reified T : Any> Producer<*>.forEachInstance(consumer: Consumer<T>) {
-    forEachInstance(T::class.java, consumer)
+inline fun <reified T : Any> Producer<*>.filter(): Producer<T> {
+    return filter(T::class.java)
 }
 
 class DefaultProducer<T : Any> : Producer<T>, Consumer<T> {

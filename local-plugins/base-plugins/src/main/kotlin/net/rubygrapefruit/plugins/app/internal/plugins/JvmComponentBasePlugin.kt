@@ -75,13 +75,21 @@ class JvmComponentBasePlugin : Plugin<Project> {
                                     it.from(compilation.output.classesDirs)
                                 }
 
-                                val realizedCompilation = RealizedCompilation(compilation, target.target, "ksp${sourceSet.name.capitalized()}Kotlin${target.kotlin.targetName.capitalized()}")
+                                val realizedCompilation = RealizedCompilation(
+                                    compilation,
+                                    target.target,
+                                    "ksp${sourceSet.name.capitalized()}Kotlin${target.kotlin.targetName.capitalized()}"
+                                )
+
+                                val config = project.configurations.create("ksp${sourceSet.name.capitalized()}${target.kotlin.targetName.capitalized()}Incoming")
+                                config.extendsFrom(builder.project.configurations.getByName(target.target.kspConfigurationName))
 
                                 builder.project.afterEvaluate {
                                     val kspTask = project.tasks.named(realizedCompilation.kspTaskName, KspAATask::class.java)
-                                    kspTask.configure {
-                                        it.dependsOn(sourceSet.srcDir)
-                                        it.kspConfig.sourceRoots.from(sourceSet.srcDir)
+                                    kspTask.configure { task ->
+                                        task.dependsOn(sourceSet.srcDir)
+                                        task.kspConfig.sourceRoots.from(sourceSet.srcDir)
+                                        task.kspConfig.processorClasspath.from(config)
                                     }
                                 }
 

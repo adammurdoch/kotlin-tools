@@ -1,6 +1,8 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
+import com.google.devtools.ksp.gradle.KspAATask
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.strings.capitalized
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
@@ -9,7 +11,6 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.tasks.Jar
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import kotlin.math.max
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
@@ -40,14 +41,14 @@ class JvmComponentBasePlugin : Plugin<Project> {
 
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
-                val rules = ComponentBasePlugin.applyRules(this)
-                rules.configuredSourceSets.forEachInstance<HasGeneratedResources> { component ->
+                val baseRules = ComponentBasePlugin.applyRules(this)
+                baseRules.configuredSourceSets.forEachInstance<HasGeneratedResources> { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->
                         sourceSet.resources.srcDir(component.generatedResources)
                     }
                 }
 
-                val jvmTargets = rules.platforms.filter<HasJvmTarget>()
+                val jvmTargets = baseRules.platforms.filter<HasJvmTarget>()
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
                 }
@@ -55,6 +56,8 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 val realizedJvmTargets = DefaultProducer<RealizedJvmTarget>()
                 realizedJvmTargets.forEach { target ->
                     println("-> jvm target: ${target.target}")
+                    val mainCompilation = target.kotlin.compilations.getByName("main")
+                    baseRules.incomingRealizedCompilations.register(RealizedCompilation(mainCompilation, target.target, "kspKotlin${target.kotlin.targetName.capitalized()}"))
                     if (target.target is HasJvmSourceSets) {
                         builder.project.afterEvaluate {
                             target.target.visitOtherSourceSets { sourceSet ->
@@ -71,6 +74,18 @@ class JvmComponentBasePlugin : Plugin<Project> {
                                 builder.project.tasks.named("jar", Jar::class.java) {
                                     it.from(compilation.output.classesDirs)
                                 }
+
+                                val realizedCompilation = RealizedCompilation(compilation, target.target, "ksp${sourceSet.name.capitalized()}Kotlin${target.kotlin.targetName.capitalized()}")
+
+                                builder.project.afterEvaluate {
+                                    val kspTask = project.tasks.named(realizedCompilation.kspTaskName, KspAATask::class.java)
+                                    kspTask.configure {
+                                        it.dependsOn(sourceSet.srcDir)
+                                        it.kspConfig.sourceRoots.from(sourceSet.srcDir)
+                                    }
+                                }
+
+                                baseRules.incomingRealizedCompilations.register(realizedCompilation)
                             }
                         }
                     }

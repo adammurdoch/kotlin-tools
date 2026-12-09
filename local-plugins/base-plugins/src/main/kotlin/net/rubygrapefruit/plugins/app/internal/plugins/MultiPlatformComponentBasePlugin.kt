@@ -1,6 +1,7 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.strings.capitalized
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -15,6 +16,11 @@ class MultiPlatformComponentBasePlugin {
                 val kotlin = builder.project.extensions.getByType(KotlinMultiplatformExtension::class.java)
                 baseRules.platforms.forEachInstance<HasJvmTarget> { target ->
                     jvmRules.realizedTargets.register(RealizedJvmTarget(kotlin.jvm(), target))
+                }
+                baseRules.platforms.forEachInstance<HasMachineTarget> { target ->
+                    val kotlinTargetName = target.target.kotlinTarget
+                    val main = kotlin.targets.getByName(kotlinTargetName).compilations.getByName("main")
+                    baseRules.incomingRealizedCompilations.register(RealizedCompilation(main, target, "kspKotlin${kotlinTargetName.capitalized()}"))
                 }
 
                 DefaultRules(baseRules.platforms.filter<HasTarget>())

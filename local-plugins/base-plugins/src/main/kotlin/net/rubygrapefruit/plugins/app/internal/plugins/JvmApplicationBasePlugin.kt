@@ -7,7 +7,6 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
-import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 class JvmApplicationBasePlugin : Plugin<Project> {
@@ -64,12 +63,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
             JvmSingleComponentBasePlugin.applyRules(builder)
 
-            val appRules = ApplicationBasePlugin.applyRules(builder)
-            val kotlin = builder.project.extensions.getByType(KotlinJvmProjectExtension::class.java)
-            baseRules.jvmTargets.forEach { target ->
-                val main = kotlin.target.compilations.getByName("main")
-                appRules.compilations.register(RealizedCompilation(main, target, "kspKotlin"))
-            }
+            ApplicationBasePlugin.applyRules(builder)
         }
     }
 }

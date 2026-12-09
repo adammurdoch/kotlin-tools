@@ -2,10 +2,8 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.strings.capitalized
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
@@ -56,19 +54,8 @@ class MultiPlatformApplicationBasePlugin : Plugin<Project> {
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
-            val baseRules = MultiPlatformComponentBasePlugin.applyRules(builder)
-            val appRules = ApplicationBasePlugin.applyRules(builder)
-
-            val kotlin = builder.project.extensions.getByType(KotlinMultiplatformExtension::class.java)
-            baseRules.targets.forEachInstance<HasMachineTarget> { target ->
-                val kotlinTargetName = target.target.kotlinTarget
-                val main = kotlin.targets.getByName(kotlinTargetName).compilations.getByName("main")
-                appRules.compilations.register(RealizedCompilation(main, target, "kspKotlin${kotlinTargetName.capitalized()}"))
-            }
-            baseRules.targets.forEachInstance<HasJvmTarget> { target ->
-                val main = kotlin.jvm().compilations.getByName("main")
-                appRules.compilations.register(RealizedCompilation(main, target, "kspKotlinJvm"))
-            }
+            MultiPlatformComponentBasePlugin.applyRules(builder)
+            ApplicationBasePlugin.applyRules(builder)
         }
     }
 }

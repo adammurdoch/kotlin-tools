@@ -43,7 +43,9 @@ class ComponentBasePlugin : Plugin<Project> {
                     configuredSourceSets.forward()
                 }
 
-                DefaultRules(platforms, configuredSourceSets)
+                val realizedCompilations = DefaultProducer<RealizedCompilation>()
+
+                DefaultRules(platforms, configuredSourceSets, realizedCompilations)
             }
         }
 
@@ -52,6 +54,9 @@ class ComponentBasePlugin : Plugin<Project> {
          * The model object should push [HasPlatformTarget] instances to the given consumer as they become available.
          */
         fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>) -> Any) {
+            project.afterEvaluate {
+                println("-> after evaluate")
+            }
             val componentRegistry = project.componentRegistry
 
             // Use a buffering producer, as creating the model object may produce platform targets
@@ -74,12 +79,20 @@ class ComponentBasePlugin : Plugin<Project> {
         val platforms: Producer<HasPlatformTarget>
 
         val configuredSourceSets: Producer<HasDependencies>
+
+        val incomingRealizedCompilations: Consumer<RealizedCompilation>
+
+        val realizedCompilations: Producer<RealizedCompilation>
     }
 
     private class DefaultRules(
         override val platforms: Producer<HasPlatformTarget>,
-        override val configuredSourceSets: Producer<HasDependencies>
-    ) : Rules
+        override val configuredSourceSets: Producer<HasDependencies>,
+        override val realizedCompilations: DefaultProducer<RealizedCompilation>
+    ) : Rules {
+        override val incomingRealizedCompilations: Consumer<RealizedCompilation>
+            get() = realizedCompilations
+    }
 
     interface Builder {
         val project: Project

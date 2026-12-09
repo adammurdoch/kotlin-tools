@@ -101,16 +101,23 @@ class ApplicationBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
-                val rules = ComponentBasePlugin.applyRules(this)
-                rules.platforms.forEachInstance<HasTarget> { target ->
+                val baseRules = ComponentBasePlugin.applyRules(this)
+                baseRules.platforms.forEachInstance<HasTarget> { target ->
                     // This has to be done eagerly
                     project.dependencies.add(target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
                 }
 
                 val collected = project.objects.listProperty(TargetMain::class.java)
+                project.tasks.register("showMain") {
+                    it.inputs.property("collected", collected)
+                    it.doLast {
+                        for (mainFunction in collected.get()) {
+                            println("-> $mainFunction")
+                        }
+                    }
+                }
 
-                val compilations = DefaultProducer<RealizedCompilation>()
-                compilations.forEach { target ->
+                baseRules.realizedCompilations.forEach { target ->
                     val kotlinTargetName = target.kotlin.target.name
                     builder.project.afterEvaluate {
                         println("-> compilation for ${target.target}: ${target.kotlin}")
@@ -127,25 +134,14 @@ class ApplicationBasePlugin : Plugin<Project> {
                     }
                 }
 
-                project.tasks.register("showMain") {
-                    it.inputs.property("collected", collected)
-                    it.doLast {
-                        for (mainFunction in collected.get()) {
-                            println("-> $mainFunction")
-                        }
-                    }
-                }
-
-                DefaultRules(compilations)
+                DefaultRules
             }
         }
 
         private data class TargetMain(val mainFunction: MainFunction, val kotlinTarget: String) : Serializable
 
-        interface Rules {
-            val compilations: Consumer<RealizedCompilation>
-        }
+        interface Rules
 
-        private class DefaultRules(override val compilations: Consumer<RealizedCompilation>) : Rules
+        private object DefaultRules : Rules
     }
 }

@@ -53,8 +53,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
                     target.module.name.convention(toModuleName(project.name))
                 }
 
-                val realizedJvmTargets = DefaultProducer<RealizedJvmTarget>()
-                realizedJvmTargets.forEach { target ->
+                realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                     println("-> jvm target: ${target.target}")
                     val mainCompilation = target.kotlin.compilations.getByName("main")
                     baseRules.incomingRealizedCompilations.register(RealizedCompilation(mainCompilation, target.target, "kspKotlin${target.kotlin.targetName.capitalized()}"))
@@ -66,7 +65,6 @@ class JvmComponentBasePlugin : Plugin<Project> {
                                 compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
                                 compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
 
-                                val mainCompilation = target.kotlin.compilations.getByName("main")
                                 compilation.defaultSourceSet.dependencies {
                                     implementation(mainCompilation.output.classesDirs)
                                 }
@@ -98,17 +96,16 @@ class JvmComponentBasePlugin : Plugin<Project> {
                         }
                     }
                 }
-                DefaultRules(jvmTargets, realizedJvmTargets)
+
+                DefaultRules(jvmTargets)
             }
         }
 
         interface Rules {
             val jvmTargets: Producer<HasJvmTarget>
-
-            val realizedTargets: Consumer<RealizedJvmTarget>
         }
 
-        private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>, override val realizedTargets: Consumer<RealizedJvmTarget>) : Rules
+        private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>) : Rules
     }
 
     override fun apply(target: Project) {

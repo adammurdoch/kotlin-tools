@@ -12,11 +12,7 @@ class MultiPlatformComponentBasePlugin {
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 baseRules.platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
 
-                val jvmRules = JvmComponentBasePlugin.applyRules(this)
                 val kotlin = builder.project.extensions.getByType(KotlinMultiplatformExtension::class.java)
-                baseRules.platforms.forEachInstance<HasJvmTarget> { target ->
-                    jvmRules.realizedTargets.register(RealizedJvmTarget(kotlin.jvm(), target))
-                }
                 baseRules.platforms.forEachInstance<HasMachineTarget> { target ->
                     val kotlinTargetName = target.target.kotlinTarget
                     val main = kotlin.targets.getByName(kotlinTargetName).compilations.getByName("main")
@@ -28,8 +24,8 @@ class MultiPlatformComponentBasePlugin {
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.(Consumer<HasPlatformTarget>) -> Any) {
-            ComponentBasePlugin.start(project) { platformContributions ->
-                val declaring = MultiPlatformTargets(project.kotlin, platformContributions)
+            ComponentBasePlugin.start(project) { platformContributions, realizedTargets ->
+                val declaring = MultiPlatformTargets(project.kotlin, platformContributions, realizedTargets)
                 factory(declaring)
             }
         }

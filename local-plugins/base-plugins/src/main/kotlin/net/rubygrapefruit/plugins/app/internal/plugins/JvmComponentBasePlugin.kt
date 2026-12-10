@@ -102,14 +102,6 @@ class JvmComponentBasePlugin : Plugin<Project> {
             }
         }
 
-        fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> HasJvmTarget) {
-            ComponentBasePlugin.start(project) { platformContributions ->
-                val product = factory()
-                platformContributions.register(product)
-                product
-            }
-        }
-
         interface Rules {
             val jvmTargets: Producer<HasJvmTarget>
 

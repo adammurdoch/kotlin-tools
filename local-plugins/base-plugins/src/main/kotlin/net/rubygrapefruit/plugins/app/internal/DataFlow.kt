@@ -3,6 +3,12 @@ package net.rubygrapefruit.plugins.app.internal
 interface Consumer<in T : Any> {
     fun register(value: T)
 
+    fun registerAll(values: List<T>) {
+        for (value in values) {
+            register(value)
+        }
+    }
+
     fun <S : T> then(consumer: Consumer<S>): Consumer<S> {
         val self = this
         return object : Consumer<S> {
@@ -110,9 +116,7 @@ class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {
         val values = values
         if (values != null) {
             this.values = null
-            for (value in values) {
-                consumer.register(value)
-            }
+            consumer.registerAll(values)
         }
     }
 

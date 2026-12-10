@@ -46,7 +46,7 @@ class ComponentBasePlugin : Plugin<Project> {
 
                 val realizedCompilations = DefaultProducer<RealizedCompilation>()
 
-                DefaultRules(platforms, configuredSourceSets, realizedCompilations)
+                DefaultRules(platforms, configuredSourceSets, realizedTargets, realizedCompilations)
             }
         }
 
@@ -54,7 +54,7 @@ class ComponentBasePlugin : Plugin<Project> {
          * Factory should create the main model object for the given project.
          * The model object should push [HasPlatformTarget] instances to the given consumer as they become available.
          */
-        fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>) -> Any) {
+        fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>, Consumer<RealizedTarget>) -> Any) {
             val componentRegistry = project.componentRegistry
 
             // Use a buffering producer, as creating the model object may produce platform targets
@@ -63,13 +63,18 @@ class ComponentBasePlugin : Plugin<Project> {
             platformTargets.forEach { value ->
                 componentRegistry.registerNestedIfNotAlready(value)
             }
+            val realizedTargets = BufferingProducer<RealizedTarget>()
+            realizedTargets.forEach {
+                println("-> realized target: $it")
+            }
 
-            val builder = DefaultBuilder(project, componentRegistry, platformTargets)
-            val product = builder.factory(platformTargets)
+            val builder = DefaultBuilder(project, componentRegistry, platformTargets, realizedTargets)
+            val product = builder.factory(platformTargets, realizedTargets)
 
             componentRegistry.register(product)
 
             platformTargets.forward()
+            realizedTargets.forward()
         }
     }
 
@@ -80,12 +85,15 @@ class ComponentBasePlugin : Plugin<Project> {
 
         val incomingRealizedCompilations: Consumer<RealizedCompilation>
 
+        val realizedTargets: Producer<RealizedTarget>
+
         val realizedCompilations: Producer<RealizedCompilation>
     }
 
     private class DefaultRules(
         override val platforms: Producer<HasPlatformTarget>,
         override val configuredSourceSets: Producer<HasDependencies>,
+        override val realizedTargets: Producer<RealizedTarget>,
         override val realizedCompilations: DefaultProducer<RealizedCompilation>
     ) : Rules {
         override val incomingRealizedCompilations: Consumer<RealizedCompilation>
@@ -99,6 +107,8 @@ class ComponentBasePlugin : Plugin<Project> {
 
         val platforms: Producer<HasPlatformTarget>
 
+        val realizedTargets: Producer<RealizedTarget>
+
         fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T
 
         /**
@@ -110,7 +120,8 @@ class ComponentBasePlugin : Plugin<Project> {
     private class DefaultBuilder(
         override val project: Project,
         override val componentRegistry: ComponentRegistry,
-        override val platforms: Producer<HasPlatformTarget>
+        override val platforms: Producer<HasPlatformTarget>,
+        override val realizedTargets: Producer<RealizedTarget>
     ) : Builder {
         private val applied = mutableMapOf<Class<*>, Any>()
         private val sourceSets = SourceSets(project)

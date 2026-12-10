@@ -91,7 +91,7 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                 }
             }
 
-            JvmComponentBasePlugin.start(project) {
+            JvmSingleComponentBasePlugin.start(project) {
                 JvmApplicationBasePlugin.applyRules(this)
                 extensions.create("application", DefaultJvmUiApplication::class.java)
             }

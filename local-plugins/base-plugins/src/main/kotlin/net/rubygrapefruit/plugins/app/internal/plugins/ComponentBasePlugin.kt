@@ -40,6 +40,7 @@ class ComponentBasePlugin : Plugin<Project> {
                     }
                 }
                 project.afterEvaluate {
+                    println("-> after evaluate")
                     configuredSourceSets.forward()
                 }
 
@@ -54,9 +55,6 @@ class ComponentBasePlugin : Plugin<Project> {
          * The model object should push [HasPlatformTarget] instances to the given consumer as they become available.
          */
         fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>) -> Any) {
-            project.afterEvaluate {
-                println("-> after evaluate")
-            }
             val componentRegistry = project.componentRegistry
 
             // Use a buffering producer, as creating the model object may produce platform targets

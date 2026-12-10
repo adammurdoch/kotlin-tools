@@ -10,6 +10,7 @@ import net.rubygrapefruit.plugins.app.metadata.MainFunction
 import net.rubygrapefruit.plugins.app.metadata.Names
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.provider.Provider
 import java.io.Serializable
 
 class ApplicationBasePlugin : Plugin<Project> {
@@ -108,15 +109,6 @@ class ApplicationBasePlugin : Plugin<Project> {
                 }
 
                 val collected = project.objects.listProperty(TargetMain::class.java)
-                project.tasks.register("showMain") {
-                    it.inputs.property("collected", collected)
-                    it.doLast {
-                        for (mainFunction in collected.get()) {
-                            println("-> $mainFunction")
-                        }
-                    }
-                }
-
                 baseRules.realizedCompilations.forEach { target ->
                     val kotlinTargetName = target.kotlin.target.name
                     builder.project.afterEvaluate {
@@ -134,14 +126,29 @@ class ApplicationBasePlugin : Plugin<Project> {
                     }
                 }
 
-                DefaultRules
+                val mainFunction = collected.map { functions ->
+                    val noTargets = functions.map { it.mainFunction }.distinct()
+                    when (noTargets.size) {
+                        1 -> noTargets.first()
+                        0 -> throw IllegalStateException("Did not find any main() functions")
+                        else -> throw IllegalStateException("Found ${noTargets.size} main() functions, expected one")
+                    }
+                }
+
+//                builder.project.afterEvaluate {
+//                    builder.componentRegistry.registerNestedIfNotAlready(ApplicationMainFunction(mainFunction))
+//                }
+
+                DefaultRules(mainFunction)
             }
         }
 
         private data class TargetMain(val mainFunction: MainFunction, val kotlinTarget: String) : Serializable
 
-        interface Rules
+        interface Rules {
+            val applicationMainFunction: Provider<MainFunction>
+        }
 
-        private object DefaultRules : Rules
+        private class DefaultRules(override val applicationMainFunction: Provider<MainFunction>) : Rules
     }
 }

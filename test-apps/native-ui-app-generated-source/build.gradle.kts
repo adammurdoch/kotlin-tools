@@ -9,7 +9,6 @@ val macosGeneratorTask = tasks.register<SourceGeneratorTask>("generateMacOSSourc
 }
 
 application {
-    entryPoint = "sample.main"
     macOS {
         generatedSource.add(macosGeneratorTask.flatMap { it.outputDir })
     }

@@ -22,10 +22,6 @@ class ApplicationBasePlugin : Plugin<Project> {
             repositories.mavenCentral()
 
             componentRegistry.each<MutableApplication> {
-                initialize { app ->
-                    app.appName.convention(project.name)
-                }
-
                 derive { app ->
                     project.tasks.register("dist", Distributions::class.java) { task ->
                         task.devDistribution.set(app.devDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
@@ -83,6 +79,10 @@ class ApplicationBasePlugin : Plugin<Project> {
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
+            builder.product.forEachInstance<MutableApplication> { app ->
+                app.appName.convention(builder.project.name)
+            }
+
             val baseRules = ComponentBasePlugin.applyRules(builder)
             baseRules.realizedTargets.forEach { target ->
                 applyRules(builder, target)

@@ -19,11 +19,6 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             plugins.apply(UiApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeUiApplication> {
-                initialize { app ->
-                    app.entryPoint.convention("main")
-                    app.macOS()
-                }
-
                 each<RealizedNativeMachineApplication> {
                     derive { target, _ ->
                         val generatorTask = tasks.register("generate${target.machine.kotlinTarget}Launcher", NativeLauncher::class.java) {
@@ -67,6 +62,12 @@ class NativeUiApplicationPlugin : Plugin<Project> {
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 MultiPlatformApplicationBasePlugin.applyRules(this)
+                UiApplicationBasePlugin.applyRules(this)
+
+                product.forEachInstance<DefaultNativeUiApplication> { app ->
+                    app.macOS()
+                }
+
                 extensions.create(
                     NativeUIApplication::class.java,
                     "application",

@@ -16,7 +16,6 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
-            plugins.apply(MultiPlatformApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeCliApplication> {
                 each<RealizedNativeExecutable> {

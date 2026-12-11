@@ -2,15 +2,10 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.internal.*
-import org.gradle.api.Plugin
-import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
-class MultiPlatformApplicationBasePlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-    }
-
+class MultiPlatformApplicationBasePlugin {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
             val baseRules = ComponentBasePlugin.applyRules(builder)

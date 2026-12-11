@@ -21,24 +21,6 @@ class ApplicationBasePlugin : Plugin<Project> {
 
             repositories.mavenCentral()
 
-            componentRegistry.each<HasMainFunction> {
-                derive { function ->
-                    val kspTask = tasks.named(function.kspTaskName, KspAATask::class.java)
-                    val mainFunction = kspTask.flatMap {
-                        it.kspConfig.resourceOutputDir.map {
-                            val metadataFile = it.file(Names.metadataFileName + ".json").asFile
-                            val functions = Json.decodeFromString<List<MainFunction>>(metadataFile.readText())
-                            when (functions.size) {
-                                1 -> functions.first()
-                                0 -> throw IllegalStateException("Did not find any main() functions")
-                                else -> throw IllegalStateException("Found ${functions.size} main() functions, expected one")
-                            }
-                        }
-                    }
-                    register(ApplicationMainFunction(mainFunction))
-                }
-            }
-
             componentRegistry.each<MutableApplication> {
                 initialize { app ->
                     app.appName.convention(project.name)

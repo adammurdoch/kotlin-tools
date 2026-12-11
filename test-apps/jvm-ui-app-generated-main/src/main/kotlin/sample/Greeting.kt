@@ -6,7 +6,7 @@ class Greeting {
     }
 }
 
-// DELETE THIS ONE
+// DELETE THIS ONE AND USE THE GENERATED ONE
 fun main() {
     Greeting().log()
 }

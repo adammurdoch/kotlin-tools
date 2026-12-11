@@ -44,26 +44,35 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                     JvmComponentBasePlugin.parallelTests(target)
                 }
 
-                each<ApplicationMainFunction> {
-                    derive { function, app ->
-                        val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(function.mainFunction.map { DiscoveredEntryPoint(it) })
-                        registerSibling(RealizedJvmApplication(mainFunction))
-                    }
-                }
+//                each<ApplicationMainFunction> {
+//                    derive { function, app ->
+//                        val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(function.mainFunction.map { DiscoveredEntryPoint(it) })
+//                        registerSibling(RealizedJvmApplication(mainFunction))
+//                    }
+//                }
             }
         }
     }
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
-            val baseRules = JvmComponentBasePlugin.applyRules(builder)
-            baseRules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
+            val baseRules = ComponentBasePlugin.applyRules(builder)
+
+            val jvmRules = JvmComponentBasePlugin.applyRules(builder)
+            jvmRules.jvmTargets.forEachInstance<MutableJvmApplication> { app ->
                 app.targetJvmVersion.convention(Versions.apps.jvm.version)
             }
 
             JvmSingleComponentBasePlugin.applyRules(builder)
 
             ApplicationBasePlugin.applyRules(builder)
+            builder.product.forEachInstance<MutableJvmApplication> { app ->
+                baseRules.realizedTargets.forEach { target ->
+                    val appRules = ApplicationBasePlugin.applyRules(builder, target)
+                    val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
+                    builder.componentRegistry.registerNestedIfNotAlready(RealizedJvmApplication(mainFunction))
+                }
+            }
         }
     }
 }

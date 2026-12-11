@@ -27,7 +27,7 @@ abstract class SourceGeneratorTask : DefaultTask() {
                 """
                 package sample
                 
-                fun main() {
+                fun not_yet_main() {
                     println("Generated JVM UI main class")
                     Greeting().log()
                 }

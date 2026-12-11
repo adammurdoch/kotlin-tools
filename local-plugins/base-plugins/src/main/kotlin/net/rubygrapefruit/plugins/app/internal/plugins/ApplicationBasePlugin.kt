@@ -100,34 +100,37 @@ class ApplicationBasePlugin : Plugin<Project> {
     }
 
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
-            return builder.apply {
-                val baseRules = ComponentBasePlugin.applyRules(this)
-                baseRules.realizedTargets.forEach { target ->
-                    // This has to be done eagerly
-                    project.dependencies.add(target.target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
-                }
+        fun applyRules(builder: ComponentBasePlugin.Builder) {
+            val baseRules = ComponentBasePlugin.applyRules(builder)
+            baseRules.realizedTargets.forEach { target ->
+                applyRules(builder, target)
+            }
+        }
+
+        fun applyRules(builder: ComponentBasePlugin.Builder, target: RealizedTarget): Rules {
+            return target.apply {
+                val project = builder.project
+
+                // This has to be done eagerly
+                project.dependencies.add(target.target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
 
                 val collected = project.objects.listProperty(TargetMain::class.java)
-                baseRules.realizedTargets.forEach { target ->
-                    target.compilations.forEach { compilation ->
-                        val kotlinTargetName = target.kotlin.name
-                        builder.project.afterEvaluate {
-                            println("-> compilation for ${target.target}: ${compilation.kotlin}")
-                            val kspTask = project.tasks.named(compilation.kspTaskName, KspAATask::class.java)
-                            val mainFunctions = kspTask.flatMap {
-                                it.kspConfig.resourceOutputDir.map {
-                                    val metadataFile = it.file(Names.metadataFileName + ".json").asFile
-                                    Json.decodeFromString<List<MainFunction>>(metadataFile.readText()).map {
-                                        TargetMain(it, kotlinTargetName)
-                                    }
+                target.compilations.forEach { compilation ->
+                    val kotlinTargetName = target.kotlin.name
+                    builder.project.afterEvaluate {
+                        println("-> compilation for ${target.target}: ${compilation.kotlin}")
+                        val kspTask = project.tasks.named(compilation.kspTaskName, KspAATask::class.java)
+                        val mainFunctions = kspTask.flatMap {
+                            it.kspConfig.resourceOutputDir.map {
+                                val metadataFile = it.file(Names.metadataFileName + ".json").asFile
+                                Json.decodeFromString<List<MainFunction>>(metadataFile.readText()).map {
+                                    TargetMain(it, kotlinTargetName)
                                 }
                             }
-                            collected.addAll(mainFunctions)
                         }
+                        collected.addAll(mainFunctions)
                     }
                 }
-
                 val mainFunction = collected.map { functions ->
                     val noTargets = functions.map { it.mainFunction }.distinct()
                     when (noTargets.size) {
@@ -136,11 +139,6 @@ class ApplicationBasePlugin : Plugin<Project> {
                         else -> throw IllegalStateException("Found ${noTargets.size} main() functions, expected one")
                     }
                 }
-
-//                builder.project.afterEvaluate {
-//                    builder.componentRegistry.registerNestedIfNotAlready(ApplicationMainFunction(mainFunction))
-//                }
-
                 DefaultRules(mainFunction)
             }
         }

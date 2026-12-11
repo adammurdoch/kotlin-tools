@@ -2,7 +2,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry
-import net.rubygrapefruit.plugins.app.internal.plugins.ComponentBasePlugin.Builder
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -61,15 +60,15 @@ class ComponentBasePlugin : Plugin<Project> {
             platformTargets.forEach { value ->
                 componentRegistry.registerNestedIfNotAlready(value)
             }
-            val realizedTargets = BufferingProducer<RealizedTarget>()
-            realizedTargets.forEach {
-                println("-> realized target: $it")
-            }
 
-            val builder = DefaultBuilder(project, componentRegistry, platformTargets, realizedTargets)
+            val realizedTargets = BufferingProducer<RealizedTarget>()
+            val productProducer = DefaultProducer<Any>()
+
+            val builder = DefaultBuilder(project, productProducer, componentRegistry, platformTargets, realizedTargets)
             val product = builder.factory(platformTargets, realizedTargets)
 
             componentRegistry.register(product)
+            productProducer.register(product)
 
             platformTargets.forward()
             realizedTargets.forward()
@@ -90,16 +89,16 @@ class ComponentBasePlugin : Plugin<Project> {
         override val realizedTargets: Producer<RealizedTarget>
     ) : Rules
 
-    interface Builder {
+    interface Builder : Extensible<Builder> {
         val project: Project
+
+        val product: Producer<Any>
 
         val componentRegistry: ComponentRegistry
 
         val platforms: Producer<HasPlatformTarget>
 
         val realizedTargets: Producer<RealizedTarget>
-
-        fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T
 
         /**
          * Runs the given action when the given source set is created or now if the source set already exists
@@ -109,23 +108,18 @@ class ComponentBasePlugin : Plugin<Project> {
 
     private class DefaultBuilder(
         override val project: Project,
+        override val product: Producer<Any>,
         override val componentRegistry: ComponentRegistry,
         override val platforms: Producer<HasPlatformTarget>,
         override val realizedTargets: Producer<RealizedTarget>
-    ) : Builder {
-        private val applied = mutableMapOf<Class<*>, Any>()
+    ) : DefaultExtensible<Builder>(), Builder {
         private val sourceSets = SourceSets(project)
 
-        override fun <T : Any> apply(type: Class<T>, factory: Builder.() -> T): T {
-            return applied.getOrPut(type) { factory() } as T
-        }
+        override val self: Builder
+            get() = this
 
         override fun withSourceSet(name: String, action: (KotlinSourceSet) -> Unit) {
             sourceSets.withSourceSet(name) { sourceSet, _ -> action(sourceSet) }
         }
     }
-}
-
-inline fun <reified T : Any> Builder.apply(noinline factory: Builder.() -> T): T {
-    return apply(T::class.java, factory)
 }

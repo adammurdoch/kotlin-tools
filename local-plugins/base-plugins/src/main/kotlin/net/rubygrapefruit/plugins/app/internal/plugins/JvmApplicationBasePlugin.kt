@@ -15,7 +15,6 @@ class JvmApplicationBasePlugin : Plugin<Project> {
             plugins.apply("org.jetbrains.kotlin.jvm")
             plugins.apply(ComponentBasePlugin::class.java)
             plugins.apply(ApplicationBasePlugin::class.java)
-            plugins.apply(JvmComponentBasePlugin::class.java)
 
             componentRegistry.each<MutableJvmApplication> {
                 derive { app ->

@@ -3,7 +3,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 import com.google.devtools.ksp.gradle.KspAATask
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.strings.capitalized
-import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
@@ -14,7 +13,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import kotlin.math.max
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
-class JvmComponentBasePlugin : Plugin<Project> {
+class JvmComponentBasePlugin {
     companion object {
         private fun javaVersion(project: Project, version: Provider<Int>) {
             project.run {
@@ -41,6 +40,8 @@ class JvmComponentBasePlugin : Plugin<Project> {
 
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
+                project.extensions.create("jvmModules", JvmModuleRegistry::class.java)
+
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 baseRules.configuredSourceSets.forEachInstance<HasGeneratedResources> { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->
@@ -51,13 +52,14 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 val jvmTargets = baseRules.platforms.filter<HasJvmTarget>()
                 jvmTargets.forEach { target ->
                     target.module.name.convention(toModuleName(project.name))
+                    javaVersion(project, target.targetJvmVersion)
                 }
 
                 baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                     val mainCompilation = target.kotlin.compilations.getByName("main")
                     target.incomingCompilations.register(RealizedCompilation(mainCompilation, target.target, "kspKotlin${target.kotlin.targetName.capitalized()}"))
                     if (target.target is HasJvmSourceSets) {
-                        builder.project.afterEvaluate {
+                        project.afterEvaluate {
                             target.target.visitOtherSourceSets { sourceSet ->
                                 val compilation = target.kotlin.compilations.create(sourceSet.name)
                                 compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
@@ -67,7 +69,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
                                     implementation(mainCompilation.output.classesDirs)
                                 }
 
-                                builder.project.tasks.named("jar", Jar::class.java) {
+                                project.tasks.named("jar", Jar::class.java) {
                                     it.from(compilation.output.classesDirs)
                                 }
 
@@ -78,9 +80,9 @@ class JvmComponentBasePlugin : Plugin<Project> {
                                 )
 
                                 val config = project.configurations.create("ksp${sourceSet.name.capitalized()}${target.kotlin.targetName.capitalized()}Incoming")
-                                config.extendsFrom(builder.project.configurations.getByName(target.target.kspConfigurationName))
+                                config.extendsFrom(project.configurations.getByName(target.target.kspConfigurationName))
 
-                                builder.project.afterEvaluate {
+                                project.afterEvaluate {
                                     val kspTask = project.tasks.named(realizedCompilation.kspTaskName, KspAATask::class.java)
                                     kspTask.configure { task ->
                                         task.dependsOn(sourceSet.srcDir)
@@ -104,17 +106,5 @@ class JvmComponentBasePlugin : Plugin<Project> {
         }
 
         private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>) : Rules
-    }
-
-    override fun apply(target: Project) {
-        with(target) {
-            extensions.create("jvmModules", JvmModuleRegistry::class.java)
-
-            componentRegistry.each<TopLevelJvmComponent> {
-                derive { component ->
-                    javaVersion(project, component.targetJvmVersion)
-                }
-            }
-        }
     }
 }

@@ -13,10 +13,10 @@ class MultiPlatformComponentBasePlugin {
                 baseRules.platforms.forEach(MultiPlatformSourceSets(project.kotlin, SourceSets(project)))
 
                 val kotlin = builder.project.extensions.getByType(KotlinMultiplatformExtension::class.java)
-                baseRules.platforms.forEachInstance<HasMachineTarget> { target ->
-                    val kotlinTargetName = target.target.kotlinTarget
+                baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
+                    val kotlinTargetName = target.kotlin.name
                     val main = kotlin.targets.getByName(kotlinTargetName).compilations.getByName("main")
-                    baseRules.incomingRealizedCompilations.register(RealizedCompilation(main, target, "kspKotlin${kotlinTargetName.capitalized()}"))
+                    target.incomingCompilations.register(RealizedCompilation(main, target.target, "kspKotlin${kotlinTargetName.capitalized()}"))
                 }
 
                 DefaultRules(baseRules.platforms.filter<HasTarget>())

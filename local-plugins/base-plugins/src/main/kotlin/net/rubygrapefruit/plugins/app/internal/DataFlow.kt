@@ -101,6 +101,21 @@ class DefaultProducer<T : Any> : Producer<T>, Consumer<T> {
     }
 }
 
+class ReplayingProducer<T : Any> : Producer<T>, Consumer<T> {
+    private var consumer: Consumer<T> = Consumer.NoOp
+    private val values = mutableListOf<T>()
+
+    override fun forEach(consumer: Consumer<T>) {
+        consumer.registerAll(values)
+        this.consumer = this.consumer.then(consumer)
+    }
+
+    override fun register(value: T) {
+        values.add(value)
+        consumer.register(value)
+    }
+}
+
 class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {
     private var values: MutableList<T>? = mutableListOf()
     private var consumer: Consumer<T> = Consumer.NoOp

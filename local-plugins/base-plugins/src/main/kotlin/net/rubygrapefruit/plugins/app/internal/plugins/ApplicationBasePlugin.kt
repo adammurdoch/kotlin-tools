@@ -103,26 +103,28 @@ class ApplicationBasePlugin : Plugin<Project> {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
                 val baseRules = ComponentBasePlugin.applyRules(this)
-                baseRules.platforms.forEachInstance<HasTarget> { target ->
+                baseRules.realizedTargets.forEach { target ->
                     // This has to be done eagerly
-                    project.dependencies.add(target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
+                    project.dependencies.add(target.target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
                 }
 
                 val collected = project.objects.listProperty(TargetMain::class.java)
-                baseRules.realizedCompilations.forEach { target ->
-                    val kotlinTargetName = target.kotlin.target.name
-                    builder.project.afterEvaluate {
-                        println("-> compilation for ${target.target}: ${target.kotlin}")
-                        val kspTask = project.tasks.named(target.kspTaskName, KspAATask::class.java)
-                        val mainFunctions = kspTask.flatMap {
-                            it.kspConfig.resourceOutputDir.map {
-                                val metadataFile = it.file(Names.metadataFileName + ".json").asFile
-                                Json.decodeFromString<List<MainFunction>>(metadataFile.readText()).map {
-                                    TargetMain(it, kotlinTargetName)
+                baseRules.realizedTargets.forEach { target ->
+                    target.compilations.forEach { compilation ->
+                        val kotlinTargetName = target.kotlin.name
+                        builder.project.afterEvaluate {
+                            println("-> compilation for ${target.target}: ${compilation.kotlin}")
+                            val kspTask = project.tasks.named(compilation.kspTaskName, KspAATask::class.java)
+                            val mainFunctions = kspTask.flatMap {
+                                it.kspConfig.resourceOutputDir.map {
+                                    val metadataFile = it.file(Names.metadataFileName + ".json").asFile
+                                    Json.decodeFromString<List<MainFunction>>(metadataFile.readText()).map {
+                                        TargetMain(it, kotlinTargetName)
+                                    }
                                 }
                             }
+                            collected.addAll(mainFunctions)
                         }
-                        collected.addAll(mainFunctions)
                     }
                 }
 

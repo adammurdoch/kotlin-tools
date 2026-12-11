@@ -54,9 +54,8 @@ class JvmComponentBasePlugin : Plugin<Project> {
                 }
 
                 realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
-                    println("-> jvm target: ${target.target}")
                     val mainCompilation = target.kotlin.compilations.getByName("main")
-                    baseRules.incomingRealizedCompilations.register(RealizedCompilation(mainCompilation, target.target, "kspKotlin${target.kotlin.targetName.capitalized()}"))
+                    target.incomingCompilations.register(RealizedCompilation(mainCompilation, target.target, "kspKotlin${target.kotlin.targetName.capitalized()}"))
                     if (target.target is HasJvmSourceSets) {
                         builder.project.afterEvaluate {
                             target.target.visitOtherSourceSets { sourceSet ->
@@ -91,7 +90,7 @@ class JvmComponentBasePlugin : Plugin<Project> {
                                     }
                                 }
 
-                                baseRules.incomingRealizedCompilations.register(realizedCompilation)
+                                target.incomingCompilations.register(realizedCompilation)
                             }
                         }
                     }

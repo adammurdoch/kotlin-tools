@@ -44,9 +44,7 @@ class ComponentBasePlugin : Plugin<Project> {
                     configuredSourceSets.forward()
                 }
 
-                val realizedCompilations = DefaultProducer<RealizedCompilation>()
-
-                DefaultRules(platforms, configuredSourceSets, realizedTargets, realizedCompilations)
+                DefaultRules(platforms, configuredSourceSets, realizedTargets)
             }
         }
 
@@ -83,22 +81,14 @@ class ComponentBasePlugin : Plugin<Project> {
 
         val configuredSourceSets: Producer<HasDependencies>
 
-        val incomingRealizedCompilations: Consumer<RealizedCompilation>
-
         val realizedTargets: Producer<RealizedTarget>
-
-        val realizedCompilations: Producer<RealizedCompilation>
     }
 
     private class DefaultRules(
         override val platforms: Producer<HasPlatformTarget>,
         override val configuredSourceSets: Producer<HasDependencies>,
-        override val realizedTargets: Producer<RealizedTarget>,
-        override val realizedCompilations: DefaultProducer<RealizedCompilation>
-    ) : Rules {
-        override val incomingRealizedCompilations: Consumer<RealizedCompilation>
-            get() = realizedCompilations
-    }
+        override val realizedTargets: Producer<RealizedTarget>
+    ) : Rules
 
     interface Builder {
         val project: Project

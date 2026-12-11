@@ -9,23 +9,6 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 class MultiPlatformApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
-        with(target) {
-            componentRegistry.each<RealizedNativeMachineApplication> {
-                derive { target ->
-                    val binaries = target.target.binaries
-                    binaries.executable()
-                    for (executable in binaries.withType(Executable::class.java)) {
-                        val binaryFile = project.layout.file(executable.linkTaskProvider.map { it.binary.outputFile })
-                        val buildType = when (executable.buildType) {
-                            NativeBuildType.DEBUG -> BuildType.Debug
-                            NativeBuildType.RELEASE -> BuildType.Release
-                        }
-                        val machine = target.machine
-                        registerSibling(RealizedNativeExecutable(target.canBuildOnHost, machine, buildType, executable, target.entryPoint, binaryFile))
-                    }
-                }
-            }
-        }
     }
 
     companion object {
@@ -36,15 +19,36 @@ class MultiPlatformApplicationBasePlugin : Plugin<Project> {
 
             builder.product.forEachInstance<MutableMultiPlatformApplication> { app ->
                 baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
-                    val appRules = ApplicationBasePlugin.applyRules(builder, target)
-                    val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
-                    val machine = target.target.target
-                    val canBuild = NativeMachine.current.canBuild(machine)
-                    val kotlinTarget = target.kotlin
-                    val realizedApp = RealizedNativeMachineApplication(canBuild, machine, entryPoint, kotlinTarget)
-                    builder.componentRegistry.registerNestedIfNotAlready(realizedApp)
+                    applyRules(builder, app, target)
                 }
             }
         }
+
+        fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableMultiPlatformApplication, target: RealizedMachineTarget): Rules {
+            return target.apply {
+                val appRules = ApplicationBasePlugin.applyRules(builder, target)
+                val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
+                val machine = target.target.target
+                val canBuild = NativeMachine.current.canBuild(machine)
+                val kotlinTarget = target.kotlin
+                val realizedApp = RealizedNativeMachineApplication(canBuild, machine, entryPoint, kotlinTarget)
+                builder.componentRegistry.registerNestedIfNotAlready(realizedApp)
+                val binaries = target.kotlin.binaries
+                binaries.executable()
+                for (executable in binaries.withType(Executable::class.java)) {
+                    val binaryFile = builder.project.layout.file(executable.linkTaskProvider.map { it.binary.outputFile })
+                    val buildType = when (executable.buildType) {
+                        NativeBuildType.DEBUG -> BuildType.Debug
+                        NativeBuildType.RELEASE -> BuildType.Release
+                    }
+                    builder.componentRegistry.registerNestedIfNotAlready(RealizedNativeExecutable(canBuild, machine, buildType, executable, entryPoint, binaryFile))
+                }
+                DefaultRules()
+            }
+        }
+
+        interface Rules
+
+        private class DefaultRules : Rules
     }
 }

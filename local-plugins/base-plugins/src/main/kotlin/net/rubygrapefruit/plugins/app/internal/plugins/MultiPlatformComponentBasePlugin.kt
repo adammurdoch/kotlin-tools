@@ -24,8 +24,8 @@ class MultiPlatformComponentBasePlugin {
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.(Consumer<HasPlatformTarget>) -> Any) {
-            ComponentBasePlugin.start(project) { platformContributions, realizedTargets ->
-                val declaring = MultiPlatformTargets(project.kotlin, platformContributions, realizedTargets)
+            ComponentBasePlugin.start(project) { rules ->
+                val declaring = MultiPlatformTargets(project.kotlin, rules.incomingPlatforms, rules.incomingRealizedTargets)
                 factory(declaring)
             }
         }

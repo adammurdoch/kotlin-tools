@@ -10,7 +10,7 @@ sealed class RealizedTarget : DefaultExtensible<RealizedTarget>() {
         get() = this
 
     val compilations: Producer<RealizedCompilation>
-        field = ReplayingProducer<RealizedCompilation>()
+        field = DefaultProducer<RealizedCompilation>()
 
     val incomingCompilations: Consumer<RealizedCompilation>
         get() = compilations

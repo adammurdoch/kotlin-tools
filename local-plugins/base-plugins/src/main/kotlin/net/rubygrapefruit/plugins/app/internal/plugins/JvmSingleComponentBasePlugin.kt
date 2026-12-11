@@ -12,11 +12,11 @@ class JvmSingleComponentBasePlugin {
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> HasJvmTarget) {
-            ComponentBasePlugin.start(project) { platformContributions, realizedTargets ->
+            ComponentBasePlugin.start(project) { rules ->
                 val product = factory()
-                platformContributions.register(product)
+                rules.incomingPlatforms.register(product)
                 val kotlin = project.extensions.getByType(KotlinJvmProjectExtension::class.java)
-                realizedTargets.register(RealizedJvmTarget(kotlin.target, product))
+                rules.incomingRealizedTargets.register(RealizedJvmTarget(kotlin.target, product))
                 product
             }
         }

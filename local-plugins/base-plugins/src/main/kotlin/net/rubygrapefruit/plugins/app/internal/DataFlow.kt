@@ -91,18 +91,6 @@ inline fun <reified T : Any> Producer<*>.filter(): Producer<T> {
 
 class DefaultProducer<T : Any> : Producer<T>, Consumer<T> {
     private var consumer: Consumer<T> = Consumer.NoOp
-
-    override fun forEach(consumer: Consumer<T>) {
-        this.consumer = this.consumer.then(consumer)
-    }
-
-    override fun register(value: T) {
-        consumer.register(value)
-    }
-}
-
-class ReplayingProducer<T : Any> : Producer<T>, Consumer<T> {
-    private var consumer: Consumer<T> = Consumer.NoOp
     private val values = mutableListOf<T>()
 
     override fun forEach(consumer: Consumer<T>) {
@@ -117,29 +105,28 @@ class ReplayingProducer<T : Any> : Producer<T>, Consumer<T> {
 }
 
 class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {
-    private var values: MutableList<T>? = mutableListOf()
+    private var hold = true
+    private val values = mutableListOf<T>()
     private var consumer: Consumer<T> = Consumer.NoOp
 
     /**
      * Consumer does not receive notifications until [forward] is called.
      */
     override fun forEach(consumer: Consumer<T>) {
+        consumer.registerAll(values)
         this.consumer = this.consumer.then(consumer)
     }
 
     fun forward() {
-        val values = values
-        if (values != null) {
-            this.values = null
+        if (hold) {
+            hold = false
             consumer.registerAll(values)
         }
     }
 
     override fun register(value: T) {
-        val values = values
-        if (values != null) {
-            values.add(value)
-        } else {
+        values.add(value)
+        if (!hold) {
             consumer.register(value)
         }
     }

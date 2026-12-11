@@ -53,13 +53,12 @@ class JvmComponentBasePlugin : Plugin<Project> {
                     target.module.name.convention(toModuleName(project.name))
                 }
 
-                realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
+                baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                     val mainCompilation = target.kotlin.compilations.getByName("main")
                     target.incomingCompilations.register(RealizedCompilation(mainCompilation, target.target, "kspKotlin${target.kotlin.targetName.capitalized()}"))
                     if (target.target is HasJvmSourceSets) {
                         builder.project.afterEvaluate {
                             target.target.visitOtherSourceSets { sourceSet ->
-                                println("-> define source set $sourceSet")
                                 val compilation = target.kotlin.compilations.create(sourceSet.name)
                                 compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
                                 compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))

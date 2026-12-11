@@ -18,11 +18,20 @@ class ComponentBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: Builder): Rules {
             return builder.apply {
+                // Use a buffering producer, as creating the model object may produce platform targets
+                // Wait until after the model object is registered before forwarding platform targets
+                val platformTargets = BufferingProducer<HasPlatformTarget>()
+                platformTargets.forEach { value ->
+                    componentRegistry.registerNestedIfNotAlready(value)
+                }
+
+                val realizedTargets = BufferingProducer<RealizedTarget>()
+
                 val configuredSourceSets = BufferingProducer<HasDependencies>()
-                platforms.forEachInstance<HasMainSource> { platform ->
+                platformTargets.forEachInstance<HasMainSource> { platform ->
                     configuredSourceSets.register(platform.main)
                 }
-                platforms.forEachInstance<HasTests> { platform ->
+                platformTargets.forEachInstance<HasTests> { platform ->
                     configuredSourceSets.register(platform.test)
                 }
 
@@ -38,12 +47,16 @@ class ComponentBasePlugin : Plugin<Project> {
                         sourceSet.generatedKotlin.srcDirs(component.generatedSource)
                     }
                 }
+
+                product.forEach {
+                    platformTargets.forward()
+                    realizedTargets.forward()
+                }
                 project.afterEvaluate {
-                    println("-> after evaluate")
                     configuredSourceSets.forward()
                 }
 
-                DefaultRules(platforms, configuredSourceSets, realizedTargets)
+                DefaultRules(platformTargets, configuredSourceSets, realizedTargets)
             }
         }
 
@@ -51,43 +64,43 @@ class ComponentBasePlugin : Plugin<Project> {
          * Factory should create the main model object for the given project.
          * The model object should push [HasPlatformTarget] instances to the given consumer as they become available.
          */
-        fun start(project: Project, factory: Builder.(Consumer<HasPlatformTarget>, Consumer<RealizedTarget>) -> Any) {
+        fun start(project: Project, factory: Builder.(Rules) -> Any) {
             val componentRegistry = project.componentRegistry
 
-            // Use a buffering producer, as creating the model object may produce platform targets
-            // Wait until after the model object is registered before forwarding platform targets
-            val platformTargets = BufferingProducer<HasPlatformTarget>()
-            platformTargets.forEach { value ->
-                componentRegistry.registerNestedIfNotAlready(value)
-            }
-
-            val realizedTargets = BufferingProducer<RealizedTarget>()
             val productProducer = DefaultProducer<Any>()
 
-            val builder = DefaultBuilder(project, productProducer, componentRegistry, platformTargets, realizedTargets)
-            val product = builder.factory(platformTargets, realizedTargets)
+            val builder = DefaultBuilder(project, productProducer, componentRegistry)
+            val rules = applyRules(builder)
+            val product = builder.factory(rules)
 
             componentRegistry.register(product)
             productProducer.register(product)
-
-            platformTargets.forward()
-            realizedTargets.forward()
         }
     }
 
     interface Rules {
         val platforms: Producer<HasPlatformTarget>
 
+        val incomingPlatforms: Consumer<HasPlatformTarget>
+
         val configuredSourceSets: Producer<HasDependencies>
 
         val realizedTargets: Producer<RealizedTarget>
+
+        val incomingRealizedTargets: Consumer<RealizedTarget>
     }
 
     private class DefaultRules(
-        override val platforms: Producer<HasPlatformTarget>,
+        override val platforms: BufferingProducer<HasPlatformTarget>,
         override val configuredSourceSets: Producer<HasDependencies>,
-        override val realizedTargets: Producer<RealizedTarget>
-    ) : Rules
+        override val realizedTargets: BufferingProducer<RealizedTarget>
+    ) : Rules {
+        override val incomingPlatforms: Consumer<HasPlatformTarget>
+            get() = platforms
+
+        override val incomingRealizedTargets: Consumer<RealizedTarget>
+            get() = realizedTargets
+    }
 
     interface Builder : Extensible<Builder> {
         val project: Project
@@ -95,10 +108,6 @@ class ComponentBasePlugin : Plugin<Project> {
         val product: Producer<Any>
 
         val componentRegistry: ComponentRegistry
-
-        val platforms: Producer<HasPlatformTarget>
-
-        val realizedTargets: Producer<RealizedTarget>
 
         /**
          * Runs the given action when the given source set is created or now if the source set already exists
@@ -109,9 +118,7 @@ class ComponentBasePlugin : Plugin<Project> {
     private class DefaultBuilder(
         override val project: Project,
         override val product: Producer<Any>,
-        override val componentRegistry: ComponentRegistry,
-        override val platforms: Producer<HasPlatformTarget>,
-        override val realizedTargets: Producer<RealizedTarget>
+        override val componentRegistry: ComponentRegistry
     ) : DefaultExtensible<Builder>(), Builder {
         private val sourceSets = SourceSets(project)
 

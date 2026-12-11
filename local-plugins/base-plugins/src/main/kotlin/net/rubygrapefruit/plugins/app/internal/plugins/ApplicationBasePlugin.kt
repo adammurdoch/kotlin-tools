@@ -118,7 +118,6 @@ class ApplicationBasePlugin : Plugin<Project> {
                 target.compilations.forEach { compilation ->
                     val kotlinTargetName = target.kotlin.name
                     builder.project.afterEvaluate {
-                        println("-> compilation for ${target.target}: ${compilation.kotlin}")
                         val kspTask = project.tasks.named(compilation.kspTaskName, KspAATask::class.java)
                         val mainFunctions = kspTask.flatMap {
                             it.kspConfig.resourceOutputDir.map {

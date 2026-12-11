@@ -16,9 +16,6 @@ fun Project.addGeneratedProductionSourceSet(name: String): SourceSetDetails {
     val kotlinSourceSet = kotlin.sourceSets.getByName(name)
     kotlinSourceSet.kotlin.setSrcDirs(emptyList<String>())
 
-    kotlinSourceSet.dependencies {
-        implementation(sourceSets.getByName("main").output)
-    }
     tasks.named("jar", Jar::class.java) {
         it.from(sourceSet.output)
     }

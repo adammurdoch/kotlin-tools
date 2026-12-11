@@ -33,6 +33,7 @@ class JvmUiApplicationPlugin : Plugin<Project> {
 
                         val configuration = configurations.create("jvmUiLauncherRuntime")
                         dependencies.add(configuration.name, Versions.libs.coordinates("ui-app-bootstrap"))
+                        dependencies.add(configuration.name, realizedApp.productionClasses)
 
                         val kotlinSourceSet = sourceSet.kotlinSourceSet
                         kotlinSourceSet.generatedKotlin.srcDir(generatorTask.flatMap { it.sourceDirectory })

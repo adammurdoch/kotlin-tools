@@ -43,13 +43,6 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
                     JvmComponentBasePlugin.parallelTests(target)
                 }
-
-//                each<ApplicationMainFunction> {
-//                    derive { function, app ->
-//                        val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(function.mainFunction.map { DiscoveredEntryPoint(it) })
-//                        registerSibling(RealizedJvmApplication(mainFunction))
-//                    }
-//                }
             }
         }
     }
@@ -70,7 +63,11 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                 baseRules.realizedTargets.forEach { target ->
                     val appRules = ApplicationBasePlugin.applyRules(builder, target)
                     val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
-                    builder.componentRegistry.registerNestedIfNotAlready(RealizedJvmApplication(mainFunction))
+                    val productionClasses = builder.project.objects.fileCollection()
+                    target.compilations.forEach { compilation ->
+                        productionClasses.from(compilation.kotlin.output.classesDirs)
+                    }
+                    builder.componentRegistry.registerNestedIfNotAlready(RealizedJvmApplication(mainFunction, productionClasses))
                 }
             }
         }

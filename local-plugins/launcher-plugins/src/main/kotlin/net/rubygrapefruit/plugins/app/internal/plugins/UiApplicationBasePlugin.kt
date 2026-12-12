@@ -39,6 +39,8 @@ class UiApplicationBasePlugin : Plugin<Project> {
                         val capitalizedAppName = app.capitalizedAppName
                         dist.rootDirPath.set(capitalizedAppName.map { "$it.app/Contents" })
                         dist.launcherFilePath.set(capitalizedAppName.map { "MacOS/$it" })
+                    }
+                    derive { dist, app ->
                         if (dist.buildType == BuildType.Release) {
                             val releaseDist = app.distributionContainer.add(
                                 "release",
@@ -57,6 +59,7 @@ class UiApplicationBasePlugin : Plugin<Project> {
                                 t.signingIdentity.set(app.signingIdentity)
                                 t.notarizationProfileName.set(app.notarizationProfileName)
                             }
+                            registerSibling(releaseDist)
                         }
                     }
                     require<ImageAssets> {

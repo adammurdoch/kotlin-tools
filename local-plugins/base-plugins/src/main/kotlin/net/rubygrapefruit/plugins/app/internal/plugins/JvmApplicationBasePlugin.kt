@@ -5,6 +5,8 @@ import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.RuntimeModulePath
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.file.FileCollection
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -59,16 +61,30 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
             ApplicationBasePlugin.applyRules(builder)
             builder.product.forEachInstance<MutableJvmApplication> { app ->
-                baseRules.realizedTargets.forEach { target ->
-                    val appRules = ApplicationBasePlugin.applyRules(builder, target)
-                    val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
-                    val productionClasses = builder.project.objects.fileCollection()
-                    target.compilations.forEach { compilation ->
-                        productionClasses.from(compilation.kotlin.output.classesDirs)
-                    }
-                    builder.componentRegistry.registerNestedIfNotAlready(RealizedJvmApplication(mainFunction, productionClasses))
+                baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
+                    applyRules(builder, app, target)
                 }
             }
         }
+
+        fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableJvmApplication, target: RealizedJvmTarget): TargetRules {
+            return target.apply {
+                val appRules = ApplicationBasePlugin.applyRules(builder, target)
+                val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
+                val productionClasses = builder.project.objects.fileCollection()
+                target.compilations.forEach { compilation ->
+                    productionClasses.from(compilation.kotlin.output.classesDirs)
+                }
+                builder.componentRegistry.registerNestedIfNotAlready(RealizedJvmApplication(mainFunction, productionClasses))
+                DefaultTargetRules(mainFunction, productionClasses)
+            }
+        }
+
+        interface TargetRules {
+            val mainFunction: Provider<JvmAppEntryPoint>
+            val productionClasses: FileCollection
+        }
+
+        private class DefaultTargetRules(override val mainFunction: Provider<JvmAppEntryPoint>, override val productionClasses: FileCollection) : TargetRules
     }
 }

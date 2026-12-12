@@ -21,19 +21,60 @@ class JvmUiApplicationPlugin : Plugin<Project> {
             plugins.apply(UiApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultJvmUiApplication> {
-                each<RealizedJvmApplication> {
-                    derive { realizedApp, app ->
+                each<DefaultJvmUiAppDistribution> {
+                    derive { dist, app ->
+                        val nativeBinary = configurations.create("nativeBinaries${dist.targetMachine.alias}") {
+                            it.attributes.attribute(
+                                Usage.USAGE_ATTRIBUTE,
+                                objects.named(Usage::class.java, "native-binary-${dist.targetMachine.kotlinTarget}")
+                            )
+                            it.isCanBeResolved = true
+                            it.isCanBeConsumed = false
+                        }
+                        dependencies.add(nativeBinary.name, "net.rubygrapefruit.plugins:native-jvm-launcher:1.0-dev")
+
+                        val launcherTask = tasks.register(dist.taskName("nativeLauncher"), NativeUiLauncher::class.java) {
+                            it.inputFile.set(layout.file(nativeBinary.elements.map { it.first().asFile }))
+                            it.outputFile.set(layout.buildDirectory.file(dist.buildDirName("native-launcher") + "/native-launcher.kexe"))
+                        }
+
+                        val configTask = tasks.register(dist.taskName("launcherConf"), LauncherConf::class.java) {
+                            it.configFile.set(layout.buildDirectory.file(dist.buildDirName("launcher-config") + "/launcher.conf"))
+                            it.applicationDisplayName.set(app.capitalizedAppName)
+                            it.jvmDirPath.set("jvm")
+                            it.mainClass.set("ui.MainKt")
+                            it.startOnMainThread.set(app.startOnMainThread)
+                        }
+
+                        dist.launcherFile.set(launcherTask.flatMap { it.outputFile })
+                        dist.withImage {
+                            includeFile("Resources/launcher.conf", configTask.flatMap { it.configFile })
+                        }
+                    }
+                }
+            }
+
+            JvmSingleComponentBasePlugin.start(project) {
+                val baseRules = ComponentBasePlugin.applyRules(this)
+                val appRules = ApplicationBasePlugin.applyRules(this)
+                JvmApplicationBasePlugin.applyRules(this)
+                UiApplicationBasePlugin.applyRules(this)
+
+                product.forEachInstance<DefaultJvmUiApplication> { app ->
+                    baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
+                        val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, target)
+
                         val generatorTask = tasks.register("jvmUiLauncher", NativeLauncher::class.java) {
                             it.sourceDirectory.set(layout.buildDirectory.dir("generated/jvm-ui-launcher"))
                             it.packageName.set("ui")
-                            it.entryPoint.set(realizedApp.mainFunction)
+                            it.entryPoint.set(appTargetRules.mainFunction)
                         }
 
                         val sourceSet = addGeneratedProductionSourceSet("jvmUiLauncher")
 
                         val configuration = configurations.create("jvmUiLauncherRuntime")
                         dependencies.add(configuration.name, Versions.libs.coordinates("ui-app-bootstrap"))
-                        dependencies.add(configuration.name, realizedApp.productionClasses)
+                        dependencies.add(configuration.name, appTargetRules.productionClasses)
 
                         val kotlinSourceSet = sourceSet.kotlinSourceSet
                         kotlinSourceSet.generatedKotlin.srcDir(generatorTask.flatMap { it.sourceDirectory })
@@ -55,46 +96,10 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                             BuildType.Release,
                             DefaultJvmUiAppDistribution::class.java
                         )
-                        register(dist)
-                    }
-
-                    each<DefaultJvmUiAppDistribution> {
-                        derive { dist, app ->
-                            val nativeBinary = configurations.create("nativeBinaries${dist.targetMachine.alias}") {
-                                it.attributes.attribute(
-                                    Usage.USAGE_ATTRIBUTE,
-                                    objects.named(Usage::class.java, "native-binary-${dist.targetMachine.kotlinTarget}")
-                                )
-                                it.isCanBeResolved = true
-                                it.isCanBeConsumed = false
-                            }
-                            dependencies.add(nativeBinary.name, "net.rubygrapefruit.plugins:native-jvm-launcher:1.0-dev")
-
-                            val launcherTask = tasks.register(dist.taskName("nativeLauncher"), NativeUiLauncher::class.java) {
-                                it.inputFile.set(layout.file(nativeBinary.elements.map { it.first().asFile }))
-                                it.outputFile.set(layout.buildDirectory.file(dist.buildDirName("native-launcher") + "/native-launcher.kexe"))
-                            }
-
-                            val configTask = tasks.register(dist.taskName("launcherConf"), LauncherConf::class.java) {
-                                it.configFile.set(layout.buildDirectory.file(dist.buildDirName("launcher-config") + "/launcher.conf"))
-                                it.applicationDisplayName.set(app.capitalizedAppName)
-                                it.jvmDirPath.set("jvm")
-                                it.mainClass.set("ui.MainKt")
-                                it.startOnMainThread.set(app.startOnMainThread)
-                            }
-
-                            dist.launcherFile.set(launcherTask.flatMap { it.outputFile })
-                            dist.withImage {
-                                includeFile("Resources/launcher.conf", configTask.flatMap { it.configFile })
-                            }
-                        }
+                        appRules.incomingDistributions.register(dist)
                     }
                 }
-            }
 
-            JvmSingleComponentBasePlugin.start(project) {
-                JvmApplicationBasePlugin.applyRules(this)
-                UiApplicationBasePlugin.applyRules(this)
                 extensions.create("application", DefaultJvmUiApplication::class.java)
             }
         }

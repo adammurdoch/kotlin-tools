@@ -90,8 +90,8 @@ class ApplicationBasePlugin : Plugin<Project> {
                 }
 
                 val distributions = DefaultProducer<Distribution>()
-                distributions.forEach {
-                    println("-> dist: $it")
+                distributions.forEach { distribution ->
+                    componentRegistry.registerNestedIfNotAlready(distribution)
                 }
 
                 DefaultRules(distributions)

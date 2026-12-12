@@ -1,6 +1,5 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
-import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeBinary
 import org.gradle.api.Plugin
@@ -12,23 +11,6 @@ class NativeBinaryJvmLauncherPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(ApplicationBasePlugin::class.java)
-
-            componentRegistry.each<DefaultJvmCliApplication> {
-                each<JvmCliApplicationDist> {
-                    prepare { dist, app ->
-                        val binDist = app.distributionContainer.add(
-                            null,
-                            true,
-                            true,
-                            true,
-                            NativeMachine.current,
-                            BuildType.Release,
-                            DefaultHasLauncherExecutableDistribution::class.java
-                        )
-                        dist.dist = binDist
-                    }
-                }
-            }
 
             componentRegistry.each<MutableJvmApplication> {
                 each<RealizedJvmApplication> {

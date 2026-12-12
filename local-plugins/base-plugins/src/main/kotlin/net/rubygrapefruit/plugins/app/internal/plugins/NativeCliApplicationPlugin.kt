@@ -19,12 +19,14 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 val baseRules = ComponentBasePlugin.applyRules(this)
+                val appRules = ApplicationBasePlugin.applyRules(this)
+
                 MultiPlatformApplicationBasePlugin.applyRules(this)
 
                 product.forEachInstance<DefaultNativeCliApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
-                        val appRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
-                        appRules.executables.forEach { executable ->
+                        val targetAppRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
+                        targetAppRules.executables.forEach { executable ->
                             executable.executable.linkTaskProvider.configure { task ->
                                 // Need to use reflection as entry point is not exposed as a lazy property
                                 val entryPointName = executable.entryPoint.map { it.qualifiedFunctionName() }
@@ -50,7 +52,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                             )
                             distribution.launcherFilePath.set(app.appName.map { machine.exeName(it) })
                             distribution.launcherFile.set(executable.binaryFile)
-                            componentRegistry.registerNestedIfNotAlready(distribution)
+                            appRules.incomingDistributions.register(distribution)
                         }
                     }
                 }

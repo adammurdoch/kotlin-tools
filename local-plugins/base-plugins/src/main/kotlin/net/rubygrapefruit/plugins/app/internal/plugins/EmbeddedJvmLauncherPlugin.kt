@@ -1,7 +1,8 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
-import net.rubygrapefruit.plugins.app.BuildType
-import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.HasEmbeddedJvm
+import net.rubygrapefruit.plugins.app.internal.MutableJvmApplication
+import net.rubygrapefruit.plugins.app.internal.componentRegistry
 import net.rubygrapefruit.plugins.app.internal.tasks.EmbeddedJvmLauncher
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -17,25 +18,6 @@ class EmbeddedJvmLauncherPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(ComponentBasePlugin::class.java)
-
-            componentRegistry.each<DefaultJvmCliApplication> {
-                each<JvmCliApplicationDist> {
-                    prepare { dist, app ->
-                        // TODO - the target machine is not necessarily the host machine; it depends on the JVM being used to run jlink
-                        // Should add distribution for each target, which should be declared
-                        val embeddedJvmDist = app.distributionContainer.add(
-                            null,
-                            true,
-                            true,
-                            true,
-                            NativeMachine.current,
-                            BuildType.Release,
-                            DefaultHasEmbeddedJvmAndLauncherScriptsDistribution::class.java
-                        )
-                        dist.dist = embeddedJvmDist
-                    }
-                }
-            }
 
             componentRegistry.each<MutableJvmApplication> {
                 derive { app ->

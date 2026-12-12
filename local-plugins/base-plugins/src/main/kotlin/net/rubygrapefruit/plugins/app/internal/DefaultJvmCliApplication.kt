@@ -18,11 +18,21 @@ abstract class DefaultJvmCliApplication @Inject constructor(
 
     override val main: HasDependencies = DefaultJvmSourceSet("main", generatedSource, generatedResources)
 
+    var launcher: JvmApplicationLauncher = JvmApplicationLauncher.Scripts
+
     override val kspConfigurationName: String
         get() = "ksp"
 
     override val kspTaskName: String
         get() = "kspKotlin"
+
+    override fun embeddedJvm() {
+        launcher = JvmApplicationLauncher.EmbeddedJvm
+    }
+
+    override fun nativeBinary() {
+        launcher = JvmApplicationLauncher.NativeBinary
+    }
 
     override fun dependencies(config: Dependencies.() -> Unit) {
         main.dependencies.config()

@@ -1,5 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
+import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.JvmCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
@@ -18,20 +19,34 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             plugins.apply(CliApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultJvmCliApplication> {
-                derive {
-                    register(JvmCliApplicationDist())
-                }
+                derive { app ->
+                    val dist = when (app.launcher) {
+                        is JvmApplicationLauncher.Scripts -> app.distributionContainer.add("noJvm", true, DefaultHasLauncherScriptsDistribution::class.java)
+                        is JvmApplicationLauncher.EmbeddedJvm ->
+                            // TODO - the target machine is not necessarily the host machine; it depends on the JVM being used to run jlink
+                            // Should add distribution for each target, which should be declared
+                            app.distributionContainer.add(
+                                null,
+                                true,
+                                true,
+                                true,
+                                NativeMachine.current,
+                                BuildType.Release,
+                                DefaultHasEmbeddedJvmAndLauncherScriptsDistribution::class.java
+                            )
 
-                each<JvmCliApplicationDist> {
-                    derive { dist, app ->
-                        val declaredDist = dist.dist
-                        if (declaredDist == null) {
-                            val dist = app.distributionContainer.add("noJvm", true, DefaultHasLauncherScriptsDistribution::class.java)
-                            registerSibling(dist)
-                        } else {
-                            registerSibling(declaredDist)
-                        }
+                        is JvmApplicationLauncher.NativeBinary ->
+                            app.distributionContainer.add(
+                                null,
+                                true,
+                                true,
+                                true,
+                                NativeMachine.current,
+                                BuildType.Release,
+                                DefaultHasLauncherExecutableDistribution::class.java
+                            )
                     }
+                    register(dist)
                 }
 
                 each<HasLauncherScripts> {
@@ -89,8 +104,4 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             }
         }
     }
-}
-
-class JvmCliApplicationDist {
-    var dist: MutableDistribution? = null
 }

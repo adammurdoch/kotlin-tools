@@ -4,6 +4,7 @@ plugins {
 }
 
 application {
+    embeddedJvm()
     dependencies {
         implementation(project(":kmp-lib"))
         implementation(project(":kmp-lib-render"))

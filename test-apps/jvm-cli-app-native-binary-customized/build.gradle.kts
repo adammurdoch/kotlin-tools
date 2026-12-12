@@ -9,6 +9,7 @@ application {
     module.name = "sample.app"
     targetJvmVersion = 17
 
+    nativeBinary()
     dependencies {
         implementation(project(":kmp-lib-customized"))
         implementation(project(":kmp-lib-render-customized"))

@@ -330,11 +330,15 @@ private fun Path.architecture(execOperations: ExecOperations): Architecture {
         it.commandLine("otool", "-hv", absolutePathString())
         it.standardOutput = str
     }
-    val arch = str.toString().lines()[3].split(Regex("\\s+"))[1]
+    val lines = str.toString().lines()
+    if (lines.size < 4) {
+        throw IllegalStateException("Could not determine architecture for $this: $str")
+    }
+    val arch = lines[3].split(Regex("\\s+"))[1]
     return when (arch) {
         "X86_64" -> X64
         "ARM64" -> Arm64
-        else -> throw IllegalArgumentException("Unexpected architecture: $arch")
+        else -> throw IllegalArgumentException("Unexpected architecture for $this: $arch")
     }
 }
 

@@ -19,36 +19,6 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             plugins.apply(CliApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultJvmCliApplication> {
-                derive { app ->
-                    val dist = when (app.launcher) {
-                        is JvmApplicationLauncher.Scripts -> app.distributionContainer.add("noJvm", true, DefaultHasLauncherScriptsDistribution::class.java)
-                        is JvmApplicationLauncher.EmbeddedJvm ->
-                            // TODO - the target machine is not necessarily the host machine; it depends on the JVM being used to run jlink
-                            // Should add distribution for each target, which should be declared
-                            app.distributionContainer.add(
-                                null,
-                                true,
-                                true,
-                                true,
-                                NativeMachine.current,
-                                BuildType.Release,
-                                DefaultHasEmbeddedJvmAndLauncherScriptsDistribution::class.java
-                            )
-
-                        is JvmApplicationLauncher.NativeBinary ->
-                            app.distributionContainer.add(
-                                null,
-                                true,
-                                true,
-                                true,
-                                NativeMachine.current,
-                                BuildType.Release,
-                                DefaultHasLauncherExecutableDistribution::class.java
-                            )
-                    }
-                    register(dist)
-                }
-
                 each<HasLauncherScripts> {
                     require<RealizedJvmApplication> {
                         derive { dist, app, realizedApp ->
@@ -95,7 +65,41 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             }
 
             JvmSingleComponentBasePlugin.start(project) {
+                val appRules = ApplicationBasePlugin.applyRules(this)
                 JvmApplicationBasePlugin.applyRules(this)
+
+                product.forEachInstance<DefaultJvmCliApplication> { app ->
+                    project.afterEvaluate {
+                        val dist = when (app.launcher) {
+                            is JvmApplicationLauncher.Scripts -> app.distributionContainer.add("noJvm", true, DefaultHasLauncherScriptsDistribution::class.java)
+                            is JvmApplicationLauncher.EmbeddedJvm ->
+                                // TODO - the target machine is not necessarily the host machine; it depends on the JVM being used to run jlink
+                                // Should add distribution for each target, which should be declared
+                                app.distributionContainer.add(
+                                    null,
+                                    true,
+                                    true,
+                                    true,
+                                    NativeMachine.current,
+                                    BuildType.Release,
+                                    DefaultHasEmbeddedJvmAndLauncherScriptsDistribution::class.java
+                                )
+
+                            is JvmApplicationLauncher.NativeBinary ->
+                                app.distributionContainer.add(
+                                    null,
+                                    true,
+                                    true,
+                                    true,
+                                    NativeMachine.current,
+                                    BuildType.Release,
+                                    DefaultHasLauncherExecutableDistribution::class.java
+                                )
+                        }
+                        appRules.incomingDistributions.register(dist)
+                    }
+                }
+
                 extensions.create(
                     JvmCliApplication::class.java,
                     "application",

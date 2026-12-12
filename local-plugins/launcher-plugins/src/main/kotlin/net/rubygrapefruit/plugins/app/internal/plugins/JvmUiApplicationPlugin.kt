@@ -74,15 +74,17 @@ class JvmUiApplicationPlugin : Plugin<Project> {
 
                         val configuration = configurations.create("jvmUiLauncherRuntime")
                         dependencies.add(configuration.name, Versions.libs.coordinates("ui-app-bootstrap"))
-                        dependencies.add(configuration.name, appTargetRules.productionClasses)
 
                         val kotlinSourceSet = sourceSet.kotlinSourceSet
                         kotlinSourceSet.generatedKotlin.srcDir(generatorTask.flatMap { it.sourceDirectory })
+
                         configurations.getByName(kotlinSourceSet.implementationConfigurationName).extendsFrom(configuration)
+                        configurations.getByName("runtimeClasspath").extendsFrom(configuration)
+
+                        dependencies.add(kotlinSourceSet.implementationConfigurationName, appTargetRules.productionClasses)
 
                         app.startOnMainThread.convention(false)
                         app.module.requires.add("net.rubygrapefruit.ui_app_bootstrap")
-                        app.runtimeModulePath.from(configuration)
 
                         val machine = MacOsArm64
                         // TODO - 'can build' flag is incorrect - it depends on the JVM to be embedded

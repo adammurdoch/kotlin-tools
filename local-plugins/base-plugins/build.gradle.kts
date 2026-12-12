@@ -26,5 +26,4 @@ pluginBundle {
     plugin("net.rubygrapefruit.native.cli-app", "net.rubygrapefruit.plugins.app.internal.plugins.NativeCliApplicationPlugin")
     plugin("net.rubygrapefruit.jvm.lib", "net.rubygrapefruit.plugins.app.internal.plugins.JvmLibraryPlugin")
     plugin("net.rubygrapefruit.jvm.cli-app", "net.rubygrapefruit.plugins.app.internal.plugins.JvmCliApplicationPlugin")
-    plugin("net.rubygrapefruit.jvm.embedded-jvm", "net.rubygrapefruit.plugins.app.internal.plugins.EmbeddedJvmLauncherPlugin")
 }

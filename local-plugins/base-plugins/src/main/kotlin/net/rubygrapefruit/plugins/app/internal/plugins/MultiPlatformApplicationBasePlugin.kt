@@ -25,25 +25,33 @@ class MultiPlatformApplicationBasePlugin {
                 val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
                 val machine = target.target.target
                 val canBuild = NativeMachine.current.canBuild(machine)
-                val kotlinTarget = target.kotlin
-                val realizedApp = RealizedNativeMachineApplication(canBuild, machine, entryPoint, kotlinTarget)
+                val realizedApp = RealizedNativeMachineApplication(canBuild, machine, entryPoint, target.kotlin)
                 builder.componentRegistry.registerNestedIfNotAlready(realizedApp)
                 val binaries = target.kotlin.binaries
                 binaries.executable()
+
+                val executables = DefaultProducer<RealizedNativeExecutable>()
+                executables.forEach { executable ->
+                    builder.componentRegistry.registerNestedIfNotAlready(executable)
+                }
+
                 for (executable in binaries.withType(Executable::class.java)) {
                     val binaryFile = builder.project.layout.file(executable.linkTaskProvider.map { it.binary.outputFile })
                     val buildType = when (executable.buildType) {
                         NativeBuildType.DEBUG -> BuildType.Debug
                         NativeBuildType.RELEASE -> BuildType.Release
                     }
-                    builder.componentRegistry.registerNestedIfNotAlready(RealizedNativeExecutable(canBuild, machine, buildType, executable, entryPoint, binaryFile))
+                    executables.register(RealizedNativeExecutable(canBuild, machine, buildType, executable, entryPoint, binaryFile))
                 }
-                DefaultRules()
+
+                DefaultRules(executables)
             }
         }
 
-        interface Rules
+        interface Rules {
+            val executables: Producer<RealizedNativeExecutable>
+        }
 
-        private class DefaultRules : Rules
+        private class DefaultRules(override val executables: Producer<RealizedNativeExecutable>) : Rules
     }
 }

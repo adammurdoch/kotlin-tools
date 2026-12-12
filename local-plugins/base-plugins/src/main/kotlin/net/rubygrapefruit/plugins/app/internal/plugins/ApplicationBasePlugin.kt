@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import com.google.devtools.ksp.gradle.KspAATask
 import kotlinx.serialization.json.Json
+import net.rubygrapefruit.plugins.app.Distribution
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.Distributions
@@ -11,7 +12,6 @@ import net.rubygrapefruit.plugins.app.metadata.Names
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
-import java.io.Serializable
 
 class ApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -78,58 +78,73 @@ class ApplicationBasePlugin : Plugin<Project> {
     }
 
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder) {
-            builder.product.forEachInstance<MutableApplication> { app ->
-                app.appName.convention(builder.project.name)
-            }
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply {
+                builder.product.forEachInstance<MutableApplication> { app ->
+                    app.appName.convention(builder.project.name)
+                }
 
-            val baseRules = ComponentBasePlugin.applyRules(builder)
-            baseRules.realizedTargets.forEach { target ->
-                applyRules(builder, target)
+                val baseRules = ComponentBasePlugin.applyRules(builder)
+                baseRules.realizedTargets.forEach { target ->
+                    applyRules(builder, target)
+                }
+
+                val distributions = DefaultProducer<Distribution>()
+                distributions.forEach {
+                    println("-> dist: $it")
+                }
+
+                DefaultRules(distributions)
             }
         }
 
-        fun applyRules(builder: ComponentBasePlugin.Builder, target: RealizedTarget): Rules {
+        fun applyRules(builder: ComponentBasePlugin.Builder, target: RealizedTarget): TargetRules {
             return target.apply {
                 val project = builder.project
 
                 // This has to be done eagerly
                 project.dependencies.add(target.target.kspConfigurationName, Versions.libs.coordinates("source-processor"))
 
-                val collected = project.objects.listProperty(TargetMain::class.java)
+                val collected = project.objects.listProperty(MainFunction::class.java)
                 target.compilations.forEach { compilation ->
-                    val kotlinTargetName = target.kotlin.name
                     builder.project.afterEvaluate {
                         val kspTask = project.tasks.named(compilation.kspTaskName, KspAATask::class.java)
                         val mainFunctions = kspTask.flatMap {
                             it.kspConfig.resourceOutputDir.map {
                                 val metadataFile = it.file(Names.metadataFileName + ".json").asFile
-                                Json.decodeFromString<List<MainFunction>>(metadataFile.readText()).map {
-                                    TargetMain(it, kotlinTargetName)
-                                }
+                                Json.decodeFromString<List<MainFunction>>(metadataFile.readText())
                             }
                         }
                         collected.addAll(mainFunctions)
                     }
                 }
                 val mainFunction = collected.map { functions ->
-                    val noTargets = functions.map { it.mainFunction }.distinct()
+                    val noTargets = functions.distinct()
                     when (noTargets.size) {
                         1 -> noTargets.first()
                         0 -> throw IllegalStateException("Did not find any main() functions")
                         else -> throw IllegalStateException("Found ${noTargets.size} main() functions, expected one")
                     }
                 }
-                DefaultRules(mainFunction)
+                DefaultTargetRules(mainFunction)
             }
         }
 
-        private data class TargetMain(val mainFunction: MainFunction, val kotlinTarget: String) : Serializable
-
         interface Rules {
+            val distributions: Producer<Distribution>
+
+            val incomingDistributions: Consumer<Distribution>
+        }
+
+        private class DefaultRules(override val distributions: DefaultProducer<Distribution>) : Rules {
+            override val incomingDistributions: Consumer<Distribution>
+                get() = distributions
+        }
+
+        interface TargetRules {
             val applicationMainFunction: Provider<MainFunction>
         }
 
-        private class DefaultRules(override val applicationMainFunction: Provider<MainFunction>) : Rules
+        private class DefaultTargetRules(override val applicationMainFunction: Provider<MainFunction>) : TargetRules
     }
 }

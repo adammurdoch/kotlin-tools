@@ -5,7 +5,6 @@ import net.rubygrapefruit.plugins.app.JvmCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBatScript
-import net.rubygrapefruit.plugins.app.internal.tasks.NativeBinary
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -18,52 +17,6 @@ class JvmCliApplicationPlugin : Plugin<Project> {
         with(target) {
             plugins.apply(JvmApplicationBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
-
-            componentRegistry.each<DefaultJvmCliApplication> {
-                each<HasLauncherScripts> {
-                    require<RealizedJvmApplication> {
-                        derive { dist, app, realizedApp ->
-                            val libNames = app.runtimeModulePath.elements.map { it.map { f -> f.asFile.name } }
-                            val mainClass = realizedApp.mainFunction.map { it.ownerJvmClassName() }
-
-                            // Generate the scripts per distribution, because each distribution may have a different `java` path
-                            val bashScript = tasks.register(dist.taskName("bashLauncher"), LauncherBashScript::class.java) {
-                                it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.sh"))
-                                it.module.set(app.module.name)
-                                it.mainClass.set(mainClass)
-                                it.libsDirPath.set(LIB_DIR_PATH)
-                                it.javaLauncherPath.set(dist.javaLauncherPath)
-                                it.modulePath.set(libNames)
-                            }
-                            val batScript = tasks.register(dist.taskName("batLauncher"), LauncherBatScript::class.java) {
-                                it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.bat"))
-                                it.module.set(app.module.name)
-                                it.mainClass.set(mainClass)
-                                it.libsDirPath.set(LIB_DIR_PATH)
-                                it.javaLauncherPath.set(dist.javaLauncherPath)
-                                it.modulePath.set(libNames)
-                            }
-
-                            dist.withImage {
-                                includeFilesInDir(LIB_DIR_PATH, app.runtimeModulePath)
-                            }
-
-                            if (NativeMachine.current is Windows) {
-                                dist.launcherFile.set(batScript.flatMap { it.scriptFile })
-                                dist.launcherFilePath.set(app.appName.map { "$it.bat" })
-                                dist.withImage {
-                                    includeFile(app.appName, bashScript.flatMap { it.scriptFile })
-                                }
-                            } else {
-                                dist.launcherFile.set(bashScript.flatMap { it.scriptFile })
-                                dist.withImage {
-                                    includeFile(app.appName.map { "$it.bat" }, batScript.flatMap { it.scriptFile })
-                                }
-                            }
-                        }
-                    }
-                }
-            }
 
             JvmSingleComponentBasePlugin.start(project) {
                 val baseRules = ComponentBasePlugin.applyRules(this)
@@ -101,20 +54,49 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                         appRules.incomingDistributions.register(dist)
                     }
 
-                    baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> {
-                        val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, it)
-                        appRules.distributions.forEachInstance<HasLauncherExecutable> { dist ->
-                            println("-> app $app dist $dist: add native binary")
-                            val binaryTask = tasks.registering<NativeBinary>("nativeBinary") {
-                                launcherFile.set(layout.buildDirectory.file("native-binary/launcher"))
-                                module.set(app.module.name)
-                                mainClass.set(appTargetRules.mainFunction.map { it.ownerJvmClassName() })
-                                javaVersion.set(app.targetJvmVersion)
-                                modulePath.from(app.runtimeModulePath)
+                    baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
+                        val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, target)
+                        appRules.distributions.forEachInstance<HasLauncherExecutable>(NativeBinaryDist(app, appTargetRules.mainFunction, project))
+
+                        appRules.distributions.forEachInstance<HasLauncherScripts> { dist ->
+                            val libNames = app.runtimeModulePath.elements.map { it.map { f -> f.asFile.name } }
+                            val mainClass = appTargetRules.mainFunction.map { it.ownerJvmClassName() }
+
+                            // Generate the scripts per distribution, because each distribution may have a different `java` path
+                            val bashScript = tasks.register(dist.taskName("bashLauncher"), LauncherBashScript::class.java) {
+                                it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.sh"))
+                                it.module.set(app.module.name)
+                                it.mainClass.set(mainClass)
+                                it.libsDirPath.set(LIB_DIR_PATH)
+                                it.javaLauncherPath.set(dist.javaLauncherPath)
+                                it.modulePath.set(libNames)
                             }
-                            dist.launcherFilePath.set(app.appName.map { appName -> NativeMachine.current.exeName(appName) })
-                            val projectDirectory = layout.projectDirectory
-                            dist.launcherFile.set(binaryTask.flatMap { task -> task.launcherFile.map { projectDirectory.file(NativeMachine.current.exeName(it.asFile.absolutePath)) } })
+                            val batScript = tasks.register(dist.taskName("batLauncher"), LauncherBatScript::class.java) {
+                                it.scriptFile.set(layout.buildDirectory.file(dist.buildDirName("scripts") + "/launcher.bat"))
+                                it.module.set(app.module.name)
+                                it.mainClass.set(mainClass)
+                                it.libsDirPath.set(LIB_DIR_PATH)
+                                it.javaLauncherPath.set(dist.javaLauncherPath)
+                                it.modulePath.set(libNames)
+                            }
+
+                            dist.withImage {
+                                includeFilesInDir(LIB_DIR_PATH, app.runtimeModulePath)
+                            }
+
+                            // This is conditional because `launcherFile` is used by various tasks to do something with the distribution on this host machine (e.g. install it)
+                            if (NativeMachine.current is Windows) {
+                                dist.launcherFile.set(batScript.flatMap { it.scriptFile })
+                                dist.launcherFilePath.set(app.appName.map { "$it.bat" })
+                                dist.withImage {
+                                    includeFile(app.appName, bashScript.flatMap { it.scriptFile })
+                                }
+                            } else {
+                                dist.launcherFile.set(bashScript.flatMap { it.scriptFile })
+                                dist.withImage {
+                                    includeFile(app.appName.map { "$it.bat" }, batScript.flatMap { it.scriptFile })
+                                }
+                            }
                         }
                     }
                 }

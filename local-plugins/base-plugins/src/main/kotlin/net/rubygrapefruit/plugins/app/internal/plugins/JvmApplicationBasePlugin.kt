@@ -81,7 +81,6 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                 target.compilations.forEach { compilation ->
                     productionClasses.from(compilation.kotlin.output.classesDirs)
                 }
-                builder.componentRegistry.registerNestedIfNotAlready(RealizedJvmApplication(mainFunction, productionClasses))
                 DefaultTargetRules(mainFunction, productionClasses)
             }
         }

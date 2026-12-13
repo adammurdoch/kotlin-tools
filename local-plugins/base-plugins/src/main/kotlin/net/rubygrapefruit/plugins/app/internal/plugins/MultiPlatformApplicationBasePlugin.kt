@@ -12,7 +12,7 @@ class MultiPlatformApplicationBasePlugin {
             MultiPlatformComponentBasePlugin.applyRules(builder)
             ApplicationBasePlugin.applyRules(builder)
 
-            builder.product.forEachInstance<MutableMultiPlatformApplication> { app ->
+            builder.product.expectIsInstance<_, MutableMultiPlatformApplication> { app ->
                 baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
                     applyRules(builder, app, target)
                 }

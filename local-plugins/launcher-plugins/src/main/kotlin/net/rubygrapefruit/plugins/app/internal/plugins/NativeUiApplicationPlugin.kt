@@ -64,7 +64,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
                 MultiPlatformApplicationBasePlugin.applyRules(this)
                 UiApplicationBasePlugin.applyRules(this)
 
-                product.forEachInstance<DefaultNativeUiApplication> { app ->
+                product.expectIsInstance<_, DefaultNativeUiApplication> { app ->
                     app.macOS()
                 }
 

@@ -5,6 +5,7 @@ import net.rubygrapefruit.plugins.app.NativeCliApplication
 import net.rubygrapefruit.plugins.app.internal.DefaultHasLauncherExecutableDistribution
 import net.rubygrapefruit.plugins.app.internal.DefaultNativeCliApplication
 import net.rubygrapefruit.plugins.app.internal.RealizedMachineTarget
+import net.rubygrapefruit.plugins.app.internal.expectIsInstance
 import net.rubygrapefruit.plugins.app.internal.forEachInstance
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -23,7 +24,7 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
 
                 MultiPlatformApplicationBasePlugin.applyRules(this)
 
-                product.forEachInstance<DefaultNativeCliApplication> { app ->
+                product.expectIsInstance<_, DefaultNativeCliApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
                         val targetAppRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
                         targetAppRules.executables.forEach { executable ->

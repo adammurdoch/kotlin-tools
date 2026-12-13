@@ -59,7 +59,7 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                 JvmApplicationBasePlugin.applyRules(this)
                 UiApplicationBasePlugin.applyRules(this)
 
-                product.forEachInstance<DefaultJvmUiApplication> { app ->
+                product.expectIsInstance<_, DefaultJvmUiApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                         val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, target)
 

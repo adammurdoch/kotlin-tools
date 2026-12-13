@@ -61,7 +61,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                 JvmSingleComponentBasePlugin.applyRules(builder)
 
                 val appRules = ApplicationBasePlugin.applyRules(builder)
-                builder.product.forEachInstance<MutableJvmApplication> { app ->
+                builder.product.expectIsInstance<_, MutableJvmApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                         applyRules(builder, app, target)
                     }

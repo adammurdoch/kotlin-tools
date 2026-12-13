@@ -48,7 +48,7 @@ class ComponentBasePlugin : Plugin<Project> {
                     }
                 }
 
-                product.forEach {
+                product.expect {
                     platformTargets.forward()
                     realizedTargets.forward()
                 }
@@ -67,7 +67,7 @@ class ComponentBasePlugin : Plugin<Project> {
         fun start(project: Project, factory: Builder.(Rules) -> Any) {
             val componentRegistry = project.componentRegistry
 
-            val productProducer = DefaultProducer<Any>()
+            val productProducer = DefaultReference<Any>()
 
             val builder = DefaultBuilder(project, productProducer, componentRegistry)
             val rules = applyRules(builder)
@@ -105,7 +105,7 @@ class ComponentBasePlugin : Plugin<Project> {
     interface Builder : Extensible<Builder> {
         val project: Project
 
-        val product: Producer<Any>
+        val product: Reference<Any>
 
         val componentRegistry: ComponentRegistry
 
@@ -117,7 +117,7 @@ class ComponentBasePlugin : Plugin<Project> {
 
     private class DefaultBuilder(
         override val project: Project,
-        override val product: Producer<Any>,
+        override val product: Reference<Any>,
         override val componentRegistry: ComponentRegistry
     ) : DefaultExtensible<Builder>(), Builder {
         private val sourceSets = SourceSets(project)

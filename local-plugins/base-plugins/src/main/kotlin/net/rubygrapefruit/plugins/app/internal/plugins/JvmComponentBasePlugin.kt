@@ -100,11 +100,11 @@ class JvmComponentBasePlugin {
                 DefaultRules(jvmTargets)
             }
         }
-
-        interface Rules {
-            val jvmTargets: Producer<HasJvmTarget>
-        }
-
-        private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>) : Rules
     }
+
+    interface Rules {
+        val jvmTargets: Producer<HasJvmTarget>
+    }
+
+    private class DefaultRules(override val jvmTargets: Producer<HasJvmTarget>) : Rules
 }

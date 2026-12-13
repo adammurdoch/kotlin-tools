@@ -89,7 +89,7 @@ class UiApplicationBasePlugin : Plugin<Project> {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
             ApplicationBasePlugin.applyRules(builder)
 
-            builder.product.forEachInstance<DefaultUiApplication> { app ->
+            builder.product.expectIsInstance<_, DefaultUiApplication> { app ->
                 val project = builder.project
                 app.iconFile.set(project.layout.projectDirectory.file("src/main/Icon1024.png"))
 

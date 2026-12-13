@@ -22,19 +22,6 @@ class ApplicationBasePlugin : Plugin<Project> {
             repositories.mavenCentral()
 
             componentRegistry.each<MutableApplication> {
-                derive { app ->
-                    project.tasks.register("dist", Distributions::class.java) { task ->
-                        task.devDistribution.set(app.devDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
-                        task.releaseDistribution.set(app.releaseDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
-                        task.allDistributions.set(app.distributions.map { dists ->
-                            dists.filterIsInstance<BuildableDistribution>().map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) }
-                        })
-                    }
-                    project.tasks.register("showApplication", ShowApplication::class.java) { task ->
-                        task.app.set(project.provider { app.metadata() })
-                    }
-                }
-
                 each<MutableDistribution> {
                     prepare { dist, app ->
                         val imageBaseDirName = app.distributionContainer.dev.map {
@@ -80,8 +67,19 @@ class ApplicationBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
-                builder.product.forEachInstance<MutableApplication> { app ->
+                builder.product.expectIsInstance<_, MutableApplication> { app ->
                     app.appName.convention(builder.project.name)
+
+                    project.tasks.register("dist", Distributions::class.java) { task ->
+                        task.devDistribution.set(app.devDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
+                        task.releaseDistribution.set(app.releaseDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
+                        task.allDistributions.set(app.distributions.map { dists ->
+                            dists.filterIsInstance<BuildableDistribution>().map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) }
+                        })
+                    }
+                    project.tasks.register("showApplication", ShowApplication::class.java) { task ->
+                        task.app.set(project.provider { app.metadata() })
+                    }
                 }
 
                 val baseRules = ComponentBasePlugin.applyRules(builder)
@@ -129,22 +127,22 @@ class ApplicationBasePlugin : Plugin<Project> {
                 DefaultTargetRules(mainFunction)
             }
         }
-
-        interface Rules {
-            val distributions: Producer<Distribution>
-
-            val incomingDistributions: Consumer<Distribution>
-        }
-
-        private class DefaultRules(override val distributions: DefaultProducer<Distribution>) : Rules {
-            override val incomingDistributions: Consumer<Distribution>
-                get() = distributions
-        }
-
-        interface TargetRules {
-            val applicationMainFunction: Provider<MainFunction>
-        }
-
-        private class DefaultTargetRules(override val applicationMainFunction: Provider<MainFunction>) : TargetRules
     }
+
+    interface Rules {
+        val distributions: Producer<Distribution>
+
+        val incomingDistributions: Consumer<Distribution>
+    }
+
+    private class DefaultRules(override val distributions: DefaultProducer<Distribution>) : Rules {
+        override val incomingDistributions: Consumer<Distribution>
+            get() = distributions
+    }
+
+    interface TargetRules {
+        val applicationMainFunction: Provider<MainFunction>
+    }
+
+    private class DefaultTargetRules(override val applicationMainFunction: Provider<MainFunction>) : TargetRules
 }

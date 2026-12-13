@@ -23,7 +23,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                 val appRules = ApplicationBasePlugin.applyRules(this)
                 JvmApplicationBasePlugin.applyRules(this)
 
-                product.forEachInstance<DefaultJvmCliApplication> { app ->
+                product.expectIsInstance<_, DefaultJvmCliApplication> { app ->
                     project.afterEvaluate {
                         val dist = when (app.launcher) {
                             is JvmApplicationLauncher.Scripts -> app.distributionContainer.add("noJvm", true, DefaultHasLauncherScriptsDistribution::class.java)

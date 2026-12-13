@@ -135,3 +135,46 @@ class BufferingProducer<T : Any> : Producer<T>, Consumer<T> {
         }
     }
 }
+
+interface Reference<T : Any> {
+    fun expect(action: (T) -> Unit)
+
+    fun <S : T> expect(type: Class<S>, action: (S) -> Unit)
+}
+
+inline fun <T : Any, reified S : T> Reference<T>.expectIsInstance(noinline action: (S) -> Unit) {
+    expect(S::class.java, action)
+}
+
+class DefaultReference<T : Any> : Reference<T> {
+    private var value: T? = null
+    private var consumer: Consumer<T> = Consumer.NoOp
+
+    fun register(value: T) {
+        this.value = value
+        consumer.register(value)
+        consumer = Consumer.NoOp
+    }
+
+    override fun <S : T> expect(type: Class<S>, action: (S) -> Unit) {
+        val consumer = object : Consumer<T> {
+            override fun register(value: T) {
+                action(type.cast(value))
+            }
+        }
+        expect(consumer)
+    }
+
+    override fun expect(action: (T) -> Unit) {
+        val consumer = Consumer.forEach(action)
+        expect(consumer)
+    }
+
+    fun expect(consumer: Consumer<T>) {
+        val value = value
+        if (value != null) {
+            consumer.register(value)
+        }
+        this.consumer = this.consumer.then(consumer)
+    }
+}

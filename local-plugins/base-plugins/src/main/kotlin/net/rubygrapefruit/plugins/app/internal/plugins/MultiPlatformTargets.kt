@@ -3,7 +3,7 @@ package net.rubygrapefruit.plugins.app.internal
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-class MultiPlatformTargets(
+internal class MultiPlatformTargets(
     private val kotlin: KotlinMultiplatformExtension,
     private val platformContributions: Consumer<HasPlatformTarget>,
     private val realizedTargets: Consumer<RealizedTarget>

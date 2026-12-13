@@ -2,7 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.tasks.EmbeddedJvmLauncher
+import net.rubygrapefruit.plugins.app.internal.plugins.JvmApplicationBasePlugin.Companion.TargetRules
 import net.rubygrapefruit.plugins.app.internal.tasks.RuntimeModulePath
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -10,10 +10,7 @@ import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
-import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.gradle.jvm.toolchain.JavaToolchainService
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import kotlin.io.path.pathString
 
 class JvmApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -70,23 +67,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                         applyRules(builder, app, target)
                     }
 
-                    appRules.distributions.forEachInstance<HasEmbeddedJvm> { dist ->
-                        println("-> embedded dist: $dist")
-                        val embeddedJvmTask = builder.project.tasks.register("embeddedJvm", EmbeddedJvmLauncher::class.java) { t ->
-                            t.imageDirectory.set(project.layout.buildDirectory.dir("embedded-jvm"))
-                            t.module.set(app.module.name)
-                            t.modulePath.from(app.runtimeModulePath)
-                            val toolchainService = project.extensions.getByType(JavaToolchainService::class.java)
-                            val launcher = toolchainService.launcherFor { spec ->
-                                spec.languageVersion.set(app.targetJvmVersion.map { JavaLanguageVersion.of(it) })
-                            }
-                            t.jlinkPath.set(launcher.map { it.executablePath.asFile.toPath().parent.resolve("jlink").pathString })
-                        }
-                        dist.withImage {
-                            includeDir("jvm", embeddedJvmTask.flatMap { task -> task.imageDirectory })
-                        }
-                        dist.javaLauncherPath.set("jvm/bin/java")
-                    }
+                    appRules.distributions.forEachInstance<HasEmbeddedJvm>(EmbeddedJvmDist(app, project))
                 }
 
                 DefaultRules

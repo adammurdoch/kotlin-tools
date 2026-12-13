@@ -85,6 +85,10 @@ inline fun <reified T : Any> Producer<*>.forEachInstance(noinline action: (T) ->
     forEachInstance(T::class.java, action)
 }
 
+inline fun <reified T : Any> Producer<*>.forEachInstance(consumer: Consumer<T>) {
+    forEachInstance(T::class.java, consumer)
+}
+
 inline fun <reified T : Any> Producer<*>.filter(): Producer<T> {
     return filter(T::class.java)
 }

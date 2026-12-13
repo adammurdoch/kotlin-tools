@@ -98,6 +98,10 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                         }
                         appRules.incomingDistributions.register(dist)
                     }
+
+                    appRules.distributions.forEachInstance<HasLauncherExecutable> { dist->
+                        println("-> app $app dist $dist: add native binary")
+                    }
                 }
 
                 extensions.create(

@@ -3,7 +3,7 @@ package net.rubygrapefruit.plugins.app.internal
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 
-class MultiPlatformSourceSets(private val kotlin: KotlinMultiplatformExtension, private val sourceSets: SourceSets) : Consumer<HasPlatformTarget> {
+internal class MultiPlatformSourceSets(private val kotlin: KotlinMultiplatformExtension, private val sourceSets: SourceSets) : Consumer<HasPlatformTarget> {
     private val desktopSourceSets = mutableSetOf<String>()
     private var desktopMain: KotlinSourceSet? = null
     private var desktopTest: KotlinSourceSet? = null

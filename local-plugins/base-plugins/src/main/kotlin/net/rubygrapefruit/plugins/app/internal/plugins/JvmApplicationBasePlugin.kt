@@ -2,7 +2,6 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.Versions
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.plugins.JvmApplicationBasePlugin.Companion.TargetRules
 import net.rubygrapefruit.plugins.app.internal.tasks.RuntimeModulePath
 import org.gradle.api.Plugin
 import org.gradle.api.Project

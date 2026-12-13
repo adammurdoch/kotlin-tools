@@ -19,7 +19,7 @@ class MultiPlatformApplicationBasePlugin {
             }
         }
 
-        fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableMultiPlatformApplication, target: RealizedMachineTarget): Rules {
+        fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableMultiPlatformApplication, target: RealizedMachineTarget): TargetRules {
             return target.apply {
                 val appRules = ApplicationBasePlugin.applyRules(builder, target)
                 val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
@@ -44,14 +44,14 @@ class MultiPlatformApplicationBasePlugin {
                     executables.register(RealizedNativeExecutable(canBuild, machine, buildType, executable, entryPoint, binaryFile))
                 }
 
-                DefaultRules(executables)
+                DefaultTargetRules(executables)
             }
         }
 
-        interface Rules {
+        interface TargetRules {
             val executables: Producer<RealizedNativeExecutable>
         }
 
-        private class DefaultRules(override val executables: Producer<RealizedNativeExecutable>) : Rules
+        private class DefaultTargetRules(override val executables: Producer<RealizedNativeExecutable>) : TargetRules
     }
 }

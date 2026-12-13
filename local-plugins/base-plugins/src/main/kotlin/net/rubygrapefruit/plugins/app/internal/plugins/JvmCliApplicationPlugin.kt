@@ -5,6 +5,7 @@ import net.rubygrapefruit.plugins.app.JvmCliApplication
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBashScript
 import net.rubygrapefruit.plugins.app.internal.tasks.LauncherBatScript
+import net.rubygrapefruit.plugins.app.internal.tasks.NativeBinary
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -65,6 +66,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             }
 
             JvmSingleComponentBasePlugin.start(project) {
+                val baseRules = ComponentBasePlugin.applyRules(this)
                 val appRules = ApplicationBasePlugin.applyRules(this)
                 JvmApplicationBasePlugin.applyRules(this)
 
@@ -99,8 +101,21 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                         appRules.incomingDistributions.register(dist)
                     }
 
-                    appRules.distributions.forEachInstance<HasLauncherExecutable> { dist->
-                        println("-> app $app dist $dist: add native binary")
+                    baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> {
+                        val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, it)
+                        appRules.distributions.forEachInstance<HasLauncherExecutable> { dist ->
+                            println("-> app $app dist $dist: add native binary")
+                            val binaryTask = tasks.registering<NativeBinary>("nativeBinary") {
+                                launcherFile.set(layout.buildDirectory.file("native-binary/launcher"))
+                                module.set(app.module.name)
+                                mainClass.set(appTargetRules.mainFunction.map { it.ownerJvmClassName() })
+                                javaVersion.set(app.targetJvmVersion)
+                                modulePath.from(app.runtimeModulePath)
+                            }
+                            dist.launcherFilePath.set(app.appName.map { appName -> NativeMachine.current.exeName(appName) })
+                            val projectDirectory = layout.projectDirectory
+                            dist.launcherFile.set(binaryTask.flatMap { task -> task.launcherFile.map { projectDirectory.file(NativeMachine.current.exeName(it.asFile.absolutePath)) } })
+                        }
                     }
                 }
 

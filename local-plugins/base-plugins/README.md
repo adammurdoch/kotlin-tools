@@ -75,9 +75,7 @@ Expects that the application uses the JVM module system.
 Optionally, the application distribution can include a copy of the JVM in the application distribution.
 The launcher script uses this embedded JVM. Uses `jlink` to create the JVM image.
 
-### `net.rubygrapefruit.jvm.native-binary`
-
-Can be applied with `net.rubygrapefruit.jvm.cli-app` to create a native binary to use in the application distribution,
+Optionally, a native binary can be created to use in the application distribution,
 instead of using a launcher script. Uses `graalvm` to create the native binary.
 
 ### `net.rubygrapefruit.jvm.ui-app`

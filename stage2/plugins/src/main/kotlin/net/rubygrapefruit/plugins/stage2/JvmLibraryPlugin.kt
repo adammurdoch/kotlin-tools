@@ -12,12 +12,20 @@ class JvmLibraryPlugin : Plugin<Project> {
         target.run {
             plugins.apply(BuildConstants.constants.stage1.plugins.jvmBase.id)
 
-            val extension = extensions.create("library", JvmLibrary::class.java)
-            extension.targetJvmVersion.convention(BuildConstants.constants.plugins.jvm.version)
+            val library = extensions.create("library", JvmLibrary::class.java)
+            library.targetJvmVersion.convention(BuildConstants.constants.plugins.jvm.version)
 
             val kotlin = extensions.getByType(KotlinProjectExtension::class.java)
             kotlin.jvmToolchain {
-                it.languageVersion.set(extension.targetJvmVersion.map { JavaLanguageVersion.of(it) })
+                it.languageVersion.set(library.targetJvmVersion.map { JavaLanguageVersion.of(it) })
+            }
+
+            afterEvaluate {
+                kotlin.sourceSets.getByName("main").dependencies {
+                    for (notation in library.dependencies.implementation) {
+                        implementation(notation)
+                    }
+                }
             }
         }
     }

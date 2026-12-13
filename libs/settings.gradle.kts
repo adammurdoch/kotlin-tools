@@ -7,7 +7,6 @@ plugins {
     id("net.rubygrapefruit.stage2.included-build")
 }
 
-include("download")
 include("stream-io")
 include("file-io")
 include("file-fixtures")

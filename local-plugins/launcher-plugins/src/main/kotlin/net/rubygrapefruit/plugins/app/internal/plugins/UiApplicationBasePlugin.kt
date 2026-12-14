@@ -5,17 +5,10 @@ import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.AppIcon
 import net.rubygrapefruit.plugins.app.internal.tasks.InfoPlist
 import net.rubygrapefruit.plugins.app.internal.tasks.ReleaseDistribution
-import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
 
-class UiApplicationBasePlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-        with(target) {
-            plugins.apply(ApplicationBasePlugin::class.java)
-        }
-    }
-
+class UiApplicationBasePlugin {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             val appRules = ApplicationBasePlugin.applyRules(builder)

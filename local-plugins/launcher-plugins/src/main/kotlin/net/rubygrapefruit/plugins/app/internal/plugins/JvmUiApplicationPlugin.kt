@@ -17,7 +17,6 @@ class JvmUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(JvmApplicationBasePlugin::class.java)
-            plugins.apply(UiApplicationBasePlugin::class.java)
 
             JvmSingleComponentBasePlugin.start(project) {
                 val baseRules = ComponentBasePlugin.applyRules(this)

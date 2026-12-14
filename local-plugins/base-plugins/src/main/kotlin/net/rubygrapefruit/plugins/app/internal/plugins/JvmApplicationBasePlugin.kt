@@ -84,16 +84,16 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                 DefaultTargetRules(mainFunction, productionClasses)
             }
         }
-
-        interface Rules
-
-        private object DefaultRules : Rules
-
-        interface TargetRules {
-            val mainFunction: Provider<JvmAppEntryPoint>
-            val productionClasses: FileCollection
-        }
-
-        private class DefaultTargetRules(override val mainFunction: Provider<JvmAppEntryPoint>, override val productionClasses: FileCollection) : TargetRules
     }
+
+    interface Rules
+
+    private object DefaultRules : Rules
+
+    interface TargetRules {
+        val mainFunction: Provider<JvmAppEntryPoint>
+        val productionClasses: FileCollection
+    }
+
+    private class DefaultTargetRules(override val mainFunction: Provider<JvmAppEntryPoint>, override val productionClasses: FileCollection) : TargetRules
 }

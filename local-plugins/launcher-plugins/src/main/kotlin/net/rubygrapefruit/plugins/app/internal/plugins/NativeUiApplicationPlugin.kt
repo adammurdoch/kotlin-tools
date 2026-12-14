@@ -16,7 +16,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.multiplatform")
             plugins.apply(ComponentBasePlugin::class.java)
-            plugins.apply(UiApplicationBasePlugin::class.java)
+            plugins.apply(ApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeUiApplication> {
                 each<RealizedNativeMachineApplication> {

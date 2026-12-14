@@ -8,60 +8,13 @@ import net.rubygrapefruit.plugins.app.internal.tasks.ReleaseDistribution
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
-import org.gradle.api.tasks.TaskProvider
 
 class UiApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(ApplicationBasePlugin::class.java)
-
-            componentRegistry.each<DefaultUiApplication> {
-                derive { app ->
-                    val infoPlistTask = tasks.register("infoPlist", InfoPlist::class.java) {
-                        it.plistFile.set(layout.buildDirectory.file("app/Info.plist"))
-                        it.bundleName.set(app.capitalizedAppName)
-                        it.bundleIdentifier.set(app.capitalizedAppName)
-                        it.executableName.set(app.capitalizedAppName)
-                        it.iconName.set(app.iconName)
-                    }
-
-                    val iconTask = tasks.register("appIcon", AppIcon::class.java) {
-                        it.outputIconSet.set(layout.buildDirectory.dir("app/app.iconset"))
-                        it.outputIcon.set(layout.buildDirectory.file("app/app.icns"))
-                        it.sourceIcon.set(app.iconFile)
-                    }
-
-                    register(ImageAssets(infoPlistTask, iconTask))
-                }
-
-                each<HasUnsignedUiBundle> {
-                    prepare { dist, app ->
-                        val capitalizedAppName = app.capitalizedAppName
-                        dist.rootDirPath.set(capitalizedAppName.map { "$it.app/Contents" })
-                        dist.launcherFilePath.set(capitalizedAppName.map { "MacOS/$it" })
-                    }
-                    require<ImageAssets> {
-                        derive { dist, app, assets ->
-
-                            dist.withImage {
-                                includeFile("Info.plist", assets.infoPlistTask.flatMap { it.plistFile })
-                                includeFile(
-                                    app.iconName.map { "Resources/$it" },
-                                    assets.iconTask.flatMap {
-                                        if (it.sourceIcon.get().asFile.exists()) {
-                                            it.outputIcon
-                                        } else {
-                                            null
-                                        }
-                                    })
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
-
 
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
@@ -75,7 +28,37 @@ class UiApplicationBasePlugin : Plugin<Project> {
                 app.notarizationProfileName.set(project.envVar("APP_NOTARIZATION_PROFILE"))
                 app.signingIdentity.set(project.envVar("APP_SIGNING_IDENTITY"))
 
+                val infoPlistTask = project.tasks.register("infoPlist", InfoPlist::class.java) {
+                    it.plistFile.set(project.layout.buildDirectory.file("app/Info.plist"))
+                    it.bundleName.set(app.capitalizedAppName)
+                    it.bundleIdentifier.set(app.capitalizedAppName)
+                    it.executableName.set(app.capitalizedAppName)
+                    it.iconName.set(app.iconName)
+                }
+
+                val iconTask = project.tasks.register("appIcon", AppIcon::class.java) {
+                    it.outputIconSet.set(project.layout.buildDirectory.dir("app/app.iconset"))
+                    it.outputIcon.set(project.layout.buildDirectory.file("app/app.icns"))
+                    it.sourceIcon.set(app.iconFile)
+                }
+
                 unsignedDistributions.forEach { dist ->
+                    val capitalizedAppName = app.capitalizedAppName
+                    dist.rootDirPath.set(capitalizedAppName.map { "$it.app/Contents" })
+                    dist.launcherFilePath.set(capitalizedAppName.map { "MacOS/$it" })
+                    dist.withImage {
+                        includeFile("Info.plist", infoPlistTask.flatMap { it.plistFile })
+                        includeFile(
+                            app.iconName.map { "Resources/$it" },
+                            iconTask.flatMap {
+                                if (it.sourceIcon.get().asFile.exists()) {
+                                    it.outputIcon
+                                } else {
+                                    null
+                                }
+                            })
+                    }
+
                     appRules.incomingDistributions.register(dist)
                     if (dist.buildType == BuildType.Release) {
                         val releaseDist = app.distributionContainer.add(
@@ -114,5 +97,3 @@ class UiApplicationBasePlugin : Plugin<Project> {
 
     private class DefaultRules(override val incomingUnsignedDistributions: Consumer<HasUnsignedUiBundle>) : Rules
 }
-
-private class ImageAssets(val infoPlistTask: TaskProvider<InfoPlist>, val iconTask: Provider<AppIcon>)

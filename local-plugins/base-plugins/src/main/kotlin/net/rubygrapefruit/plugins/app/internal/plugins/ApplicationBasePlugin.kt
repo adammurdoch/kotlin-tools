@@ -20,10 +20,34 @@ class ApplicationBasePlugin : Plugin<Project> {
             plugins.apply("com.google.devtools.ksp")
 
             repositories.mavenCentral()
+        }
+    }
 
-            componentRegistry.each<MutableApplication> {
-                each<MutableDistribution> {
-                    prepare { dist, app ->
+    companion object {
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply {
+                val baseRules = ComponentBasePlugin.applyRules(builder)
+                baseRules.realizedTargets.forEach { target ->
+                    applyRules(builder, target)
+                }
+
+                val distributions = DefaultProducer<Distribution>()
+
+                builder.product.expectIsInstance<_, MutableApplication> { app ->
+                    app.appName.convention(builder.project.name)
+
+                    project.tasks.register("dist", Distributions::class.java) { task ->
+                        task.devDistribution.set(app.devDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
+                        task.releaseDistribution.set(app.releaseDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
+                        task.allDistributions.set(app.distributions.map { dists ->
+                            dists.filterIsInstance<BuildableDistribution>().map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) }
+                        })
+                    }
+                    project.tasks.register("showApplication", ShowApplication::class.java) { task ->
+                        task.app.set(project.provider { app.metadata() })
+                    }
+
+                    distributions.forEachInstance<MutableDistribution> { dist ->
                         val imageBaseDirName = app.distributionContainer.dev.map {
                             // This distribution is the development distribution
                             if (it == dist) {
@@ -51,45 +75,12 @@ class ApplicationBasePlugin : Plugin<Project> {
                         dist.imageOutputDirectory.set(dist.distTask.flatMap { t -> t.imageDirectory })
                         dist.launcherOutputFile.set(dist.distTask.flatMap { t -> t.imageDirectory.file(dist.effectiveLauncherFilePath) })
                     }
-                }
 
-                each<HasDistributionImage> {
-                    prepare { dist, _ ->
+                    distributions.forEachInstance<HasDistributionImage> { dist ->
                         dist.distTask.configure { t ->
                             t.includeFile(dist.launcherFilePath, dist.launcherFile)
                         }
                     }
-                }
-            }
-        }
-    }
-
-    companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
-            return builder.apply {
-                builder.product.expectIsInstance<_, MutableApplication> { app ->
-                    app.appName.convention(builder.project.name)
-
-                    project.tasks.register("dist", Distributions::class.java) { task ->
-                        task.devDistribution.set(app.devDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
-                        task.releaseDistribution.set(app.releaseDistribution.map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) })
-                        task.allDistributions.set(app.distributions.map { dists ->
-                            dists.filterIsInstance<BuildableDistribution>().map { dist -> DefaultDistributionOutputs(dist.outputs.imageDirectory, dist.outputs.launcherFile) }
-                        })
-                    }
-                    project.tasks.register("showApplication", ShowApplication::class.java) { task ->
-                        task.app.set(project.provider { app.metadata() })
-                    }
-                }
-
-                val baseRules = ComponentBasePlugin.applyRules(builder)
-                baseRules.realizedTargets.forEach { target ->
-                    applyRules(builder, target)
-                }
-
-                val distributions = DefaultProducer<Distribution>()
-                distributions.forEach { distribution ->
-                    componentRegistry.registerNestedIfNotAlready(distribution)
                 }
 
                 DefaultRules(distributions)

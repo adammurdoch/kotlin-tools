@@ -7,15 +7,18 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
 class MultiPlatformApplicationBasePlugin {
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder) {
-            val baseRules = ComponentBasePlugin.applyRules(builder)
-            MultiPlatformComponentBasePlugin.applyRules(builder)
-            ApplicationBasePlugin.applyRules(builder)
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply {
+                val baseRules = ComponentBasePlugin.applyRules(builder)
+                MultiPlatformComponentBasePlugin.applyRules(builder)
+                ApplicationBasePlugin.applyRules(builder)
 
-            builder.product.expectIsInstance<_, MutableMultiPlatformApplication> { app ->
-                baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
-                    applyRules(builder, app, target)
+                builder.product.expectIsInstance<_, MutableMultiPlatformApplication> { app ->
+                    baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
+                        applyRules(builder, app, target)
+                    }
                 }
+                DefaultRules
             }
         }
 
@@ -48,10 +51,15 @@ class MultiPlatformApplicationBasePlugin {
             }
         }
 
-        interface TargetRules {
-            val executables: Producer<RealizedNativeExecutable>
-        }
-
-        private class DefaultTargetRules(override val executables: Producer<RealizedNativeExecutable>) : TargetRules
     }
+
+    interface Rules
+
+    private object DefaultRules : Rules
+
+    interface TargetRules {
+        val executables: Producer<RealizedNativeExecutable>
+    }
+
+    private class DefaultTargetRules(override val executables: Producer<RealizedNativeExecutable>) : TargetRules
 }

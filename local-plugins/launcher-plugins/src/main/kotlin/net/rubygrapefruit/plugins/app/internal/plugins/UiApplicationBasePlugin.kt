@@ -86,8 +86,8 @@ class UiApplicationBasePlugin : Plugin<Project> {
 
 
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder) {
-            ApplicationBasePlugin.applyRules(builder)
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            val appRules = ApplicationBasePlugin.applyRules(builder)
 
             builder.product.expectIsInstance<_, DefaultUiApplication> { app ->
                 val project = builder.project
@@ -96,12 +96,22 @@ class UiApplicationBasePlugin : Plugin<Project> {
                 app.notarizationProfileName.set(project.envVar("APP_NOTARIZATION_PROFILE"))
                 app.signingIdentity.set(project.envVar("APP_SIGNING_IDENTITY"))
             }
+
+            val unsignedDistributions = DefaultProducer<HasUnsignedUiBundle>()
+            unsignedDistributions.forEachInstance(appRules.incomingDistributions)
+            return DefaultRules(unsignedDistributions)
         }
 
         private fun Project.envVar(name: String): Provider<String> {
             return providers.environmentVariable(name)
         }
     }
+
+    interface Rules {
+        val incomingUnsignedDistributions: Consumer<HasUnsignedUiBundle>
+    }
+
+    private class DefaultRules(override val incomingUnsignedDistributions: Consumer<HasUnsignedUiBundle>) : Rules
 }
 
 private class ImageAssets(val infoPlistTask: TaskProvider<InfoPlist>, val iconTask: Provider<AppIcon>)

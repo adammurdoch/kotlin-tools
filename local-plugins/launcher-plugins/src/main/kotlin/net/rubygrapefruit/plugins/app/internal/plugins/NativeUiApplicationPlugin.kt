@@ -33,39 +33,42 @@ class NativeUiApplicationPlugin : Plugin<Project> {
                         }
                     }
                 }
-
-                each<RealizedNativeExecutable> {
-                    derive { executable, app ->
-                        val name = when (executable.buildType) {
-                            BuildType.Debug -> executable.buildType.name
-                            BuildType.Release -> "unsignedRelease"
-                        }
-                        executable.executable.entryPoint = "ui.main"
-                        val machine = executable.machine
-                        val dist = app.distributionContainer.add(
-                            name,
-                            executable.buildType == BuildType.Debug,
-                            false,
-                            executable.canBuildOnHost,
-                            machine,
-                            executable.buildType,
-                            DefaultNativeUiAppDistribution::class.java
-                        )
-                        dist.launcherFile.set(executable.binaryFile)
-                        dist.withImage {
-                            includeFilesInDir("Resources/Fonts", app.fontFiles)
-                        }
-                        registerSibling(dist)
-                    }
-                }
             }
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
+                val baseRules = ComponentBasePlugin.applyRules(this)
                 MultiPlatformApplicationBasePlugin.applyRules(this)
-                UiApplicationBasePlugin.applyRules(this)
+                val uiRules = UiApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultNativeUiApplication> { app ->
                     app.macOS()
+
+                    baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
+                        val appTargetRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
+                        appTargetRules.executables.forEach { executable ->
+                            val name = when (executable.buildType) {
+                                BuildType.Debug -> executable.buildType.name
+                                BuildType.Release -> "unsignedRelease"
+                            }
+                            executable.executable.entryPoint = "ui.main"
+                            val machine = executable.machine
+                            val dist = app.distributionContainer.add(
+                                name,
+                                executable.buildType == BuildType.Debug,
+                                false,
+                                executable.canBuildOnHost,
+                                machine,
+                                executable.buildType,
+                                DefaultNativeUiAppDistribution::class.java
+                            )
+                            dist.launcherFile.set(executable.binaryFile)
+                            dist.withImage {
+                                includeFilesInDir("Resources/Fonts", app.fontFiles)
+                            }
+
+                            uiRules.incomingUnsignedDistributions.register(dist)
+                        }
+                    }
                 }
 
                 extensions.create(

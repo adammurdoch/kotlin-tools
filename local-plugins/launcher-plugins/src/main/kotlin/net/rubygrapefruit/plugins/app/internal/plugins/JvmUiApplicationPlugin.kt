@@ -55,9 +55,9 @@ class JvmUiApplicationPlugin : Plugin<Project> {
 
             JvmSingleComponentBasePlugin.start(project) {
                 val baseRules = ComponentBasePlugin.applyRules(this)
-                val appRules = ApplicationBasePlugin.applyRules(this)
+                ApplicationBasePlugin.applyRules(this)
                 JvmApplicationBasePlugin.applyRules(this)
-                UiApplicationBasePlugin.applyRules(this)
+                val uiAppRules = UiApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultJvmUiApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
@@ -97,7 +97,7 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                             BuildType.Release,
                             DefaultJvmUiAppDistribution::class.java
                         )
-                        appRules.incomingDistributions.register(dist)
+                        uiAppRules.incomingUnsignedDistributions.register(dist)
                     }
                 }
 

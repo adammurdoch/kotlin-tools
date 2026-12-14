@@ -40,28 +40,6 @@ class UiApplicationBasePlugin : Plugin<Project> {
                         dist.rootDirPath.set(capitalizedAppName.map { "$it.app/Contents" })
                         dist.launcherFilePath.set(capitalizedAppName.map { "MacOS/$it" })
                     }
-                    derive { dist, app ->
-                        if (dist.buildType == BuildType.Release) {
-                            val releaseDist = app.distributionContainer.add(
-                                "release",
-                                false,
-                                true,
-                                dist.canBuildOnHostMachine,
-                                dist.targetMachine,
-                                dist.buildType,
-                                DefaultReleaseDistribution::class.java,
-                                ReleaseDistribution::class.java
-                            )
-                            releaseDist.rootDirPath.set(dist.rootDirPath)
-                            releaseDist.launcherFilePath.set(dist.launcherFilePath)
-                            releaseDist.distTask.configure { t ->
-                                t.unsignedImage.set(dist.outputs.imageDirectory)
-                                t.signingIdentity.set(app.signingIdentity)
-                                t.notarizationProfileName.set(app.notarizationProfileName)
-                            }
-                            registerSibling(releaseDist)
-                        }
-                    }
                     require<ImageAssets> {
                         derive { dist, app, assets ->
 
@@ -88,6 +66,7 @@ class UiApplicationBasePlugin : Plugin<Project> {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             val appRules = ApplicationBasePlugin.applyRules(builder)
+            val unsignedDistributions = DefaultProducer<HasUnsignedUiBundle>()
 
             builder.product.expectIsInstance<_, DefaultUiApplication> { app ->
                 val project = builder.project
@@ -95,10 +74,32 @@ class UiApplicationBasePlugin : Plugin<Project> {
 
                 app.notarizationProfileName.set(project.envVar("APP_NOTARIZATION_PROFILE"))
                 app.signingIdentity.set(project.envVar("APP_SIGNING_IDENTITY"))
+
+                unsignedDistributions.forEach { dist ->
+                    appRules.incomingDistributions.register(dist)
+                    if (dist.buildType == BuildType.Release) {
+                        val releaseDist = app.distributionContainer.add(
+                            "release",
+                            false,
+                            true,
+                            dist.canBuildOnHostMachine,
+                            dist.targetMachine,
+                            dist.buildType,
+                            DefaultReleaseDistribution::class.java,
+                            ReleaseDistribution::class.java
+                        )
+                        releaseDist.rootDirPath.set(dist.rootDirPath)
+                        releaseDist.launcherFilePath.set(dist.launcherFilePath)
+                        releaseDist.distTask.configure { t ->
+                            t.unsignedImage.set(dist.outputs.imageDirectory)
+                            t.signingIdentity.set(app.signingIdentity)
+                            t.notarizationProfileName.set(app.notarizationProfileName)
+                        }
+                        appRules.incomingDistributions.register(releaseDist)
+                    }
+                }
             }
 
-            val unsignedDistributions = DefaultProducer<HasUnsignedUiBundle>()
-            unsignedDistributions.forEachInstance(appRules.incomingDistributions)
             return DefaultRules(unsignedDistributions)
         }
 

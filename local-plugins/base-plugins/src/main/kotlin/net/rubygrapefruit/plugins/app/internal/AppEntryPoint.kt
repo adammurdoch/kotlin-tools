@@ -17,7 +17,11 @@ class DiscoveredEntryPoint(val packageName: String, val ownerJvmClassName: Strin
     constructor(mainFunction: MainFunction) : this(mainFunction.packageName, mainFunction.ownerJvmClass, mainFunction.hasParam)
 
     override fun qualifiedFunctionName(): String {
-        return "$packageName.main"
+        return if (packageName.isEmpty()) {
+            "main"
+        } else {
+            "$packageName.main"
+        }
     }
 
     override fun ownerJvmClassName(): String {

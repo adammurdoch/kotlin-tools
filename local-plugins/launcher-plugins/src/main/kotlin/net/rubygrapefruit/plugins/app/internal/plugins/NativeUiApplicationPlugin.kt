@@ -7,6 +7,7 @@ import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.internal.extensions.stdlib.capitalized
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
@@ -21,7 +22,7 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             componentRegistry.each<DefaultNativeUiApplication> {
                 each<RealizedNativeMachineApplication> {
                     derive { target, _ ->
-                        val generatorTask = tasks.register("generate${target.machine.kotlinTarget}Launcher", NativeLauncher::class.java) {
+                        val generatorTask = tasks.register("launcher${target.machine.kotlinTarget.capitalized()}", NativeLauncher::class.java) {
                             it.sourceDirectory.set(layout.buildDirectory.dir("generated/ui-launcher/${target.machine.kotlinTarget}"))
                             it.packageName.set("ui")
                             it.entryPoint.set(target.entryPoint)

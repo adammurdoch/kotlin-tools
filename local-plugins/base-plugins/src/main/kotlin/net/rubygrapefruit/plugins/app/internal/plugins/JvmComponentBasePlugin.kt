@@ -64,6 +64,7 @@ class JvmComponentBasePlugin {
                                 val compilation = target.kotlin.compilations.create(sourceSet.name)
                                 compilation.defaultSourceSet.kotlin.setSrcDirs(emptyList<Any>())
                                 compilation.defaultSourceSet.generatedKotlin.setSrcDirs(listOf(sourceSet.srcDir))
+                                compilation.defaultSourceSet.resources.setSrcDirs(emptyList<Any>())
 
                                 compilation.defaultSourceSet.dependencies {
                                     implementation(mainCompilation.output.classesDirs)

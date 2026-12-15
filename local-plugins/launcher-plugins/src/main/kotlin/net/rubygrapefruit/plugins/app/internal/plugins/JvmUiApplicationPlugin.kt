@@ -28,7 +28,7 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                         val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, target)
 
-                        val generatorTask = tasks.register("jvmUiLauncher", NativeLauncher::class.java) {
+                        val generatorTask = tasks.register("launcherJvm", NativeLauncher::class.java) {
                             it.sourceDirectory.set(layout.buildDirectory.dir("generated/jvm-ui-launcher"))
                             it.packageName.set("ui")
                             it.entryPoint.set(appTargetRules.mainFunction)

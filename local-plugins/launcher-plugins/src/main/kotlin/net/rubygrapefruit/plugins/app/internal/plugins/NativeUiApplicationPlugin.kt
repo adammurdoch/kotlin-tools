@@ -15,8 +15,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 class NativeUiApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            plugins.apply("org.jetbrains.kotlin.multiplatform")
-            plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(ApplicationBasePlugin::class.java)
 
             componentRegistry.each<DefaultNativeUiApplication> {

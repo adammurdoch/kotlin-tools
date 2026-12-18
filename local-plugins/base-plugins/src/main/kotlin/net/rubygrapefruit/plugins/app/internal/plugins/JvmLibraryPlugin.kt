@@ -13,9 +13,7 @@ class JvmLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply("java-library")
-            plugins.apply("org.jetbrains.kotlin.jvm")
-            plugins.apply(ComponentBasePlugin::class.java)
-            plugins.apply(LibraryBasePlugin::class.java)
+            plugins.apply(JvmSingleComponentBasePlugin::class.java)
 
             JvmSingleComponentBasePlugin.start(project) {
                 JvmLibraryBasePlugin.applyRules(this)

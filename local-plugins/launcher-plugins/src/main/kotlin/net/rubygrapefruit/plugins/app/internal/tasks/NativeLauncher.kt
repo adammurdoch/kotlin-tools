@@ -23,8 +23,10 @@ abstract class NativeLauncher : DefaultTask() {
         val sourceDir = sourceDirectory.get().asFile
         sourceDir.deleteRecursively()
         sourceDir.mkdirs()
+
+        val entryPoint = entryPoint.get()
+
         sourceDir.resolve("Main.kt").printWriter().use {
-            val entryPoint = entryPoint.get()
             val callMain = if (entryPoint.hasParam) {
                 entryPoint.qualifiedFunctionName() + "(args)"
             } else {

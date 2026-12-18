@@ -2,10 +2,18 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
 import net.rubygrapefruit.strings.capitalized
+import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-class MultiPlatformComponentBasePlugin {
+class MultiPlatformComponentBasePlugin : Plugin<Project> {
+    override fun apply(target: Project) {
+        with(target) {
+            plugins.apply("org.jetbrains.kotlin.multiplatform")
+            plugins.apply(ComponentBasePlugin::class.java)
+        }
+    }
+
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {

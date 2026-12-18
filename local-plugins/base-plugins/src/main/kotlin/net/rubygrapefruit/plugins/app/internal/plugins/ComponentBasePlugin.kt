@@ -11,6 +11,10 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 class ComponentBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
+            applyBasePlugin()
+
+            repositories.mavenCentral()
+
             extensions.create("componentRegistry", ComponentRegistry::class.java)
         }
     }

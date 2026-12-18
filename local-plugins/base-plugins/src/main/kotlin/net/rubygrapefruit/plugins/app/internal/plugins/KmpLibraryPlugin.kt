@@ -12,9 +12,7 @@ import kotlin.math.max
 class KmpLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            plugins.apply("org.jetbrains.kotlin.multiplatform")
-            plugins.apply(ComponentBasePlugin::class.java)
-            plugins.apply(LibraryBasePlugin::class.java)
+            plugins.apply(MultiPlatformComponentBasePlugin::class.java)
 
             JvmComponentBasePlugin.addApiConstraints(project, "commonMainApi")
 

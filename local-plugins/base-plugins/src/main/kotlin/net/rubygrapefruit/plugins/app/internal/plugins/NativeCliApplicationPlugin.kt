@@ -2,11 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.NativeCliApplication
-import net.rubygrapefruit.plugins.app.internal.DefaultHasLauncherExecutableDistribution
-import net.rubygrapefruit.plugins.app.internal.DefaultNativeCliApplication
-import net.rubygrapefruit.plugins.app.internal.RealizedMachineTarget
-import net.rubygrapefruit.plugins.app.internal.expectIsInstance
-import net.rubygrapefruit.plugins.app.internal.forEachInstance
+import net.rubygrapefruit.plugins.app.internal.*
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -14,8 +10,7 @@ import org.gradle.api.Project
 open class NativeCliApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            plugins.apply("org.jetbrains.kotlin.multiplatform")
-            plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(CliApplicationBasePlugin::class.java)
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->

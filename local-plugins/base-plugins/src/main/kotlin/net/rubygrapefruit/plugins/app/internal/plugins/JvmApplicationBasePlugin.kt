@@ -14,8 +14,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 class JvmApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            plugins.apply("org.jetbrains.kotlin.jvm")
-            plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(JvmSingleComponentBasePlugin::class.java)
             plugins.apply(ApplicationBasePlugin::class.java)
 
             componentRegistry.each<MutableJvmApplication> {

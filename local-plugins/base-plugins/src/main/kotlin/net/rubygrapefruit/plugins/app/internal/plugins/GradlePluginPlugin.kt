@@ -11,14 +11,9 @@ import org.gradle.plugin.devel.GradlePluginDevelopmentExtension
 class GradlePluginPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            applyBasePlugin()
-
             plugins.apply("java-gradle-plugin")
-            plugins.apply("org.jetbrains.kotlin.jvm")
-            plugins.apply(LibraryBasePlugin::class.java)
-            plugins.apply(ComponentBasePlugin::class.java)
+            plugins.apply(JvmSingleComponentBasePlugin::class.java)
 
-            repositories.mavenCentral()
             repositories.gradlePluginPortal()
 
             dependencies.add("implementation", Versions.libs.coordinates("build-constants"))

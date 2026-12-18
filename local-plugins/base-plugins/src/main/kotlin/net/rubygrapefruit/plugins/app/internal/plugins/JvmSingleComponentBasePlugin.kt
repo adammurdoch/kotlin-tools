@@ -2,10 +2,18 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.HasJvmTarget
 import net.rubygrapefruit.plugins.app.internal.RealizedJvmTarget
+import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
-class JvmSingleComponentBasePlugin {
+class JvmSingleComponentBasePlugin: Plugin<Project> {
+    override fun apply(target: Project) {
+        with(target) {
+            plugins.apply("org.jetbrains.kotlin.jvm")
+            plugins.apply(ComponentBasePlugin::class.java)
+        }
+    }
+
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder) {
             JvmComponentBasePlugin.applyRules(builder)

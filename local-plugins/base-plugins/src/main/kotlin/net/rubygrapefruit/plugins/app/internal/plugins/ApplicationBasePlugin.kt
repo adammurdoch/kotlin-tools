@@ -16,10 +16,8 @@ import org.gradle.api.provider.Provider
 class ApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            applyBasePlugin()
             plugins.apply("com.google.devtools.ksp")
-
-            repositories.mavenCentral()
+            plugins.apply(ComponentBasePlugin::class.java)
         }
     }
 

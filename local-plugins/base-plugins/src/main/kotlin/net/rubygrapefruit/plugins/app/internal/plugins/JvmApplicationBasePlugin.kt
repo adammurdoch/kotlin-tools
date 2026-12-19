@@ -9,38 +9,13 @@ import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 
 class JvmApplicationBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(JvmSingleComponentBasePlugin::class.java)
             plugins.apply(ApplicationBasePlugin::class.java)
-
-            componentRegistry.each<MutableJvmApplication> {
-                derive { app ->
-                    JvmComponentBasePlugin.addApiConstraints(target, "implementation")
-
-                    val runtimeClasspath = configurations.getByName("runtimeClasspath")
-
-                    val classesDir = files(tasks.named("compileKotlin", KotlinCompile::class.java).map { it.destinationDirectory })
-
-                    val moduleInfo = extensions.getByType(JvmModuleRegistry::class.java).inspectClassPathsFor(app.module, classesDir, null, runtimeClasspath)
-
-                    val sourceSet = extensions.getByType(SourceSetContainer::class.java).getByName("main")
-                    sourceSet.output.dir(moduleInfo.moduleInfoClasspath)
-
-                    val runtimeModulePath = tasks.register("runtimeModulePath", RuntimeModulePath::class.java) {
-                        it.classpath.from(runtimeClasspath)
-                        it.inferredModulesFile.set(moduleInfo.inferredModulesFile)
-                        it.outputDirectory.set(layout.buildDirectory.dir("jvm/module-path"))
-                    }
-
-                    val jarTask = tasks.named("jar", Jar::class.java)
-                    app.runtimeModulePath.from(jarTask.map { it.archiveFile })
-                    app.runtimeModulePath.from(runtimeModulePath.map { it.outputDirectory.asFileTree.matching { it.include("*.jar") } })
-                }
-            }
         }
     }
 
@@ -58,6 +33,27 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
                 val appRules = ApplicationBasePlugin.applyRules(builder)
                 builder.product.expectIsInstance<_, MutableJvmApplication> { app ->
+                    JvmComponentBasePlugin.addApiConstraints(project, "implementation")
+
+                    val runtimeClasspath = project.configurations.getByName("runtimeClasspath")
+
+                    val classesDir = project.extensions.getByType(KotlinJvmExtension::class.java).target.compilations.getByName("main").output.classesDirs
+
+                    val moduleInfo = project.extensions.getByType(JvmModuleRegistry::class.java).inspectClassPathsFor(app.module, classesDir, null, runtimeClasspath)
+
+                    val sourceSet = project.extensions.getByType(SourceSetContainer::class.java).getByName("main")
+                    sourceSet.output.dir(moduleInfo.moduleInfoClasspath)
+
+                    val runtimeModulePath = project.tasks.register("runtimeModulePath", RuntimeModulePath::class.java) {
+                        it.classpath.from(runtimeClasspath)
+                        it.inferredModulesFile.set(moduleInfo.inferredModulesFile)
+                        it.outputDirectory.set(project.layout.buildDirectory.dir("jvm/module-path"))
+                    }
+
+                    val jarTask = project.tasks.named("jar", Jar::class.java)
+                    app.runtimeModulePath.from(jarTask.map { it.archiveFile })
+                    app.runtimeModulePath.from(runtimeModulePath.map { it.outputDirectory.asFileTree.matching { it.include("*.jar") } })
+
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
                         applyRules(builder, app, target)
                     }
@@ -73,10 +69,12 @@ class JvmApplicationBasePlugin : Plugin<Project> {
             return target.apply {
                 val appRules = ApplicationBasePlugin.applyRules(builder, target)
                 val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
+
                 val productionClasses = builder.project.objects.fileCollection()
                 target.compilations.forEach { compilation ->
                     productionClasses.from(compilation.kotlin.output.classesDirs)
                 }
+
                 DefaultTargetRules(mainFunction, productionClasses)
             }
         }

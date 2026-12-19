@@ -11,11 +11,12 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
-            plugins.apply(CliApplicationBasePlugin::class.java)
+            plugins.apply(ApplicationBasePlugin::class.java)
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 val appRules = ApplicationBasePlugin.applyRules(this)
+                CliApplicationBasePlugin.applyRules(this)
 
                 MultiPlatformApplicationBasePlugin.applyRules(this)
 

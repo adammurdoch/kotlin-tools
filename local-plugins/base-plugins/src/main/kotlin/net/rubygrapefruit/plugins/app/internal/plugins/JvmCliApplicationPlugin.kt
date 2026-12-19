@@ -16,12 +16,13 @@ class JvmCliApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply(JvmApplicationBasePlugin::class.java)
-            plugins.apply(CliApplicationBasePlugin::class.java)
+            plugins.apply(ApplicationBasePlugin::class.java)
 
             JvmSingleComponentBasePlugin.start(project) {
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 val appRules = ApplicationBasePlugin.applyRules(this)
                 JvmApplicationBasePlugin.applyRules(this)
+                CliApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultJvmCliApplication> { app ->
                     project.afterEvaluate {

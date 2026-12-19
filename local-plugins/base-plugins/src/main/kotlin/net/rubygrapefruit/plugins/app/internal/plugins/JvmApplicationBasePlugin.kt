@@ -21,13 +21,14 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                 derive { app ->
                     JvmComponentBasePlugin.addApiConstraints(target, "implementation")
 
-                    val jarTask = tasks.named("jar", Jar::class.java)
                     val runtimeClasspath = configurations.getByName("runtimeClasspath")
 
                     val classesDir = files(tasks.named("compileKotlin", KotlinCompile::class.java).map { it.destinationDirectory })
 
                     val moduleInfo = extensions.getByType(JvmModuleRegistry::class.java).inspectClassPathsFor(app.module, classesDir, null, runtimeClasspath)
-                    val moduleInfoCp = moduleInfo.moduleInfoClasspath
+
+                    val sourceSet = extensions.getByType(SourceSetContainer::class.java).getByName("main")
+                    sourceSet.output.dir(moduleInfo.moduleInfoClasspath)
 
                     val runtimeModulePath = tasks.register("runtimeModulePath", RuntimeModulePath::class.java) {
                         it.classpath.from(runtimeClasspath)
@@ -35,13 +36,9 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                         it.outputDirectory.set(layout.buildDirectory.dir("jvm/module-path"))
                     }
 
-                    val sourceSet = extensions.getByType(SourceSetContainer::class.java).getByName("main")
-                    sourceSet.output.dir(moduleInfoCp)
-
+                    val jarTask = tasks.named("jar", Jar::class.java)
                     app.runtimeModulePath.from(jarTask.map { it.archiveFile })
                     app.runtimeModulePath.from(runtimeModulePath.map { it.outputDirectory.asFileTree.matching { it.include("*.jar") } })
-
-                    JvmComponentBasePlugin.parallelTests(target)
                 }
             }
         }

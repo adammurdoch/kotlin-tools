@@ -2,11 +2,14 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.HasJvmTarget
 import net.rubygrapefruit.plugins.app.internal.RealizedJvmTarget
+import net.rubygrapefruit.plugins.app.internal.apply
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import kotlin.math.max
 
-class JvmSingleComponentBasePlugin: Plugin<Project> {
+class JvmSingleComponentBasePlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             plugins.apply("org.jetbrains.kotlin.jvm")
@@ -15,8 +18,17 @@ class JvmSingleComponentBasePlugin: Plugin<Project> {
     }
 
     companion object {
-        fun applyRules(builder: ComponentBasePlugin.Builder) {
-            JvmComponentBasePlugin.applyRules(builder)
+        fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
+            return builder.apply {
+                JvmComponentBasePlugin.applyRules(builder)
+
+                // Run tests in parallel
+                project.tasks.named("test", Test::class.java) {
+                    it.maxParallelForks = max(1, Runtime.getRuntime().availableProcessors() / 3)
+                }
+
+                DefaultRules
+            }
         }
 
         fun start(project: Project, factory: ComponentBasePlugin.Builder.() -> HasJvmTarget) {
@@ -29,4 +41,8 @@ class JvmSingleComponentBasePlugin: Plugin<Project> {
             }
         }
     }
+
+    interface Rules
+
+    private object DefaultRules : Rules
 }

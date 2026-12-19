@@ -43,7 +43,6 @@ class JvmLibraryPlugin : Plugin<Project> {
                 val sourceSet = extensions.getByType(SourceSetContainer::class.java).getByName("main")
                 sourceSet.output.dir(moduleInfoCp)
 
-                JvmComponentBasePlugin.parallelTests(project)
                 lib
             }
         }

@@ -1,10 +1,14 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.MultiPlatformLibrary
-import net.rubygrapefruit.plugins.app.internal.*
+import net.rubygrapefruit.plugins.app.internal.DefaultMultiPlatformLibrary
+import net.rubygrapefruit.plugins.app.internal.JvmModuleRegistry
+import net.rubygrapefruit.plugins.app.internal.RealizedJvmTarget
+import net.rubygrapefruit.plugins.app.internal.forEachInstance
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import kotlin.math.max
 
@@ -14,11 +18,15 @@ class KmpLibraryPlugin : Plugin<Project> {
         with(target) {
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
 
-            JvmComponentBasePlugin.addApiConstraints(project, "commonMainApi")
+            MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
+                val baseRules = ComponentBasePlugin.applyRules(this)
+                MultiPlatformComponentBasePlugin.applyRules(this)
+                JvmLibraryBasePlugin.applyRules(this)
 
-            componentRegistry.each<DefaultJvmLibrary> {
-                derive { component ->
-                    val jvmTarget = target.kotlin.jvm()
+                baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
+                    JvmComponentBasePlugin.addApiConstraints(project, "commonMainApi")
+
+                    val jvmTarget = target.kotlin as KotlinJvmTarget
                     val apiConfig = configurations.getByName("jvmCompileClasspath")
                     val runtimeClasspath = configurations.getByName("jvmRuntimeClasspath")
 
@@ -30,7 +38,7 @@ class KmpLibraryPlugin : Plugin<Project> {
                     val classesDir = files(compilation.compileTaskProvider.flatMap { (it as KotlinJvmCompile).destinationDirectory })
 
                     val moduleInfoCp = extensions.getByType(JvmModuleRegistry::class.java)
-                        .inspectClassPathsFor(component.module, classesDir, apiClasspath, runtimeClasspath)
+                        .inspectClassPathsFor(target.target.module, classesDir, apiClasspath, runtimeClasspath)
                         .moduleInfoClasspath
 
                     tasks.named(jvmTarget.artifactsTaskName, Jar::class.java) { task ->
@@ -44,11 +52,7 @@ class KmpLibraryPlugin : Plugin<Project> {
                         }
                     }
                 }
-            }
 
-            MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
-                MultiPlatformComponentBasePlugin.applyRules(this)
-                JvmLibraryBasePlugin.applyRules(this)
                 extensions.create(
                     MultiPlatformLibrary::class.java,
                     "library",

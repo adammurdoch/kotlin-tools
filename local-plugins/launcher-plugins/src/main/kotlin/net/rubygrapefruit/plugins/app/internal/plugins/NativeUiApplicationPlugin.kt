@@ -18,23 +18,6 @@ class NativeUiApplicationPlugin : Plugin<Project> {
             plugins.apply(MultiPlatformComponentBasePlugin::class.java)
             plugins.apply(ApplicationBasePlugin::class.java)
 
-            componentRegistry.each<DefaultNativeUiApplication> {
-                each<RealizedNativeMachineApplication> {
-                    derive { target, _ ->
-                        val generatorTask = tasks.register("launcher${target.machine.kotlinTarget.capitalized()}", NativeLauncher::class.java) {
-                            it.sourceDirectory.set(layout.buildDirectory.dir("generated/ui-launcher/${target.machine.kotlinTarget}"))
-                            it.packageName.set("ui")
-                            it.entryPoint.set(target.entryPoint)
-                        }
-                        val sourceSet = target.target.compilations.getByName("main").defaultSourceSet
-                        sourceSet.generatedKotlin.srcDir(generatorTask.flatMap { it.sourceDirectory })
-                        sourceSet.dependencies {
-                            implementation(Versions.libs.coordinates("ui-app-bootstrap"))
-                        }
-                    }
-                }
-            }
-
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 MultiPlatformApplicationBasePlugin.applyRules(this)
@@ -45,6 +28,20 @@ class NativeUiApplicationPlugin : Plugin<Project> {
 
                     baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
                         val appTargetRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
+
+                        val machine = target.target.target
+
+                        val generatorTask = tasks.register("launcher${machine.kotlinTarget.capitalized()}", NativeLauncher::class.java) {
+                            it.sourceDirectory.set(layout.buildDirectory.dir("generated/ui-launcher/${machine.kotlinTarget}"))
+                            it.packageName.set("ui")
+                            it.entryPoint.set(appTargetRules.entryPoint)
+                        }
+                        val sourceSet = target.kotlin.compilations.getByName("main").defaultSourceSet
+                        sourceSet.generatedKotlin.srcDir(generatorTask.flatMap { it.sourceDirectory })
+                        sourceSet.dependencies {
+                            implementation(Versions.libs.coordinates("ui-app-bootstrap"))
+                        }
+
                         appTargetRules.executables.forEach { executable ->
                             val name = when (executable.buildType) {
                                 BuildType.Debug -> executable.buildType.name

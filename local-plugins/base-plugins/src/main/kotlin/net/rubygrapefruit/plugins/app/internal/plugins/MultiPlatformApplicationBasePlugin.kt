@@ -2,6 +2,7 @@ package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.BuildType
 import net.rubygrapefruit.plugins.app.internal.*
+import org.gradle.api.provider.Provider
 import org.jetbrains.kotlin.gradle.plugin.mpp.Executable
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 
@@ -28,8 +29,6 @@ class MultiPlatformApplicationBasePlugin {
                 val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
                 val machine = target.target.target
                 val canBuild = NativeMachine.current.canBuild(machine)
-                val realizedApp = RealizedNativeMachineApplication(canBuild, machine, entryPoint, target.kotlin)
-                builder.componentRegistry.registerNestedIfNotAlready(realizedApp)
                 val binaries = target.kotlin.binaries
                 binaries.executable()
 
@@ -47,7 +46,7 @@ class MultiPlatformApplicationBasePlugin {
                     executables.register(RealizedNativeExecutable(canBuild, machine, buildType, executable, entryPoint, binaryFile))
                 }
 
-                DefaultTargetRules(executables)
+                DefaultTargetRules(executables, entryPoint)
             }
         }
 
@@ -58,8 +57,9 @@ class MultiPlatformApplicationBasePlugin {
     private object DefaultRules : Rules
 
     interface TargetRules {
+        val entryPoint: Provider<AppEntryPoint>
         val executables: Producer<RealizedNativeExecutable>
     }
 
-    private class DefaultTargetRules(override val executables: Producer<RealizedNativeExecutable>) : TargetRules
+    private class DefaultTargetRules(override val executables: Producer<RealizedNativeExecutable>, override val entryPoint: Provider<AppEntryPoint>) : TargetRules
 }

@@ -21,7 +21,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
             JvmSingleComponentBasePlugin.start(project) {
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 val appRules = ApplicationBasePlugin.applyRules(this)
-                JvmApplicationBasePlugin.applyRules(this)
+                val jvmAppRules = JvmApplicationBasePlugin.applyRules(this)
                 CliApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultJvmCliApplication> { app ->
@@ -56,7 +56,7 @@ class JvmCliApplicationPlugin : Plugin<Project> {
                     }
 
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
-                        val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, target)
+                        val appTargetRules = jvmAppRules.applyRules(target)
                         appRules.distributions.forEachInstance<HasLauncherExecutable>(NativeBinaryDist(app, appTargetRules.mainFunction, project))
 
                         appRules.distributions.forEachInstance<HasLauncherScripts> { dist ->

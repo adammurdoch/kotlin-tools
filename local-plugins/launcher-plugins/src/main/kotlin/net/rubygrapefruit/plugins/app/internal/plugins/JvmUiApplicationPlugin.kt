@@ -20,12 +20,12 @@ class JvmUiApplicationPlugin : Plugin<Project> {
             JvmSingleComponentBasePlugin.start(project) {
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 ApplicationBasePlugin.applyRules(this)
-                JvmApplicationBasePlugin.applyRules(this)
+                val jvmAppRules = JvmApplicationBasePlugin.applyRules(this)
                 val uiAppRules = UiApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultJvmUiApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
-                        val appTargetRules = JvmApplicationBasePlugin.applyRules(this, app, target)
+                        val appTargetRules = jvmAppRules.applyRules(target)
 
                         val generatorTask = tasks.register("launcherJvm", NativeLauncher::class.java) {
                             it.sourceDirectory.set(layout.buildDirectory.dir("generated/jvm-ui-launcher"))

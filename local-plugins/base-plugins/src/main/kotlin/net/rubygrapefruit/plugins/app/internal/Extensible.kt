@@ -18,10 +18,12 @@ abstract class DefaultExtensible<SELF> : Extensible<SELF> {
 
     protected abstract val self: SELF
 
+    @Suppress("UNCHECKED_CAST")
     override fun <T : Any> apply(type: Class<T>, factory: SELF.() -> T): T {
         return applied.getOrPut(type) { self.factory() } as T
     }
 
+    @Suppress("UNCHECKED_CAST")
     override fun <T : Any> applied(type: Class<T>): T {
         val value = applied[type]
         if (value != null) {

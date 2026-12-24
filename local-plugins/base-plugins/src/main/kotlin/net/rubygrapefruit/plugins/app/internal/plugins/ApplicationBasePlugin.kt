@@ -85,7 +85,7 @@ class ApplicationBasePlugin : Plugin<Project> {
             }
         }
 
-        fun applyRules(builder: ComponentBasePlugin.Builder, target: RealizedTarget): TargetRules {
+        private fun applyRules(builder: ComponentBasePlugin.Builder, target: RealizedTarget): TargetRules {
             return target.apply {
                 val project = builder.project
 
@@ -122,11 +122,17 @@ class ApplicationBasePlugin : Plugin<Project> {
         val distributions: Producer<Distribution>
 
         val incomingDistributions: Consumer<Distribution>
+
+        fun applyRules(target: RealizedTarget): TargetRules
     }
 
     private class DefaultRules(override val distributions: DefaultProducer<Distribution>) : Rules {
         override val incomingDistributions: Consumer<Distribution>
             get() = distributions
+
+        override fun applyRules(target: RealizedTarget): TargetRules {
+            return target.applied()
+        }
     }
 
     interface TargetRules {

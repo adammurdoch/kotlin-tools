@@ -14,21 +14,26 @@ class MultiPlatformApplicationBasePlugin {
 
                 val baseRules = ComponentBasePlugin.applyRules(builder)
                 MultiPlatformComponentBasePlugin.applyRules(builder)
-                ApplicationBasePlugin.applyRules(builder)
+                val appRules = ApplicationBasePlugin.applyRules(builder)
 
                 builder.product.expectIsInstance<_, MutableMultiPlatformApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
-                        applyRules(builder, app, target)
+                        applyRules(appRules, builder, app, target)
                     }
                 }
                 DefaultRules
             }
         }
 
-        private fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableMultiPlatformApplication, target: RealizedMachineTarget): TargetRules {
+        private fun applyRules(
+            appRules: ApplicationBasePlugin.Rules,
+            builder: ComponentBasePlugin.Builder,
+            app: MutableMultiPlatformApplication,
+            target: RealizedMachineTarget
+        ): TargetRules {
             return target.apply {
-                val appRules = ApplicationBasePlugin.applyRules(builder, target)
-                val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
+                val appTargetRules = appRules.applyRules(target)
+                val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appTargetRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
                 val machine = target.target.target
                 val canBuild = NativeMachine.current.canBuild(machine)
                 val binaries = target.kotlin.binaries

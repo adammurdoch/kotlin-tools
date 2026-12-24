@@ -55,7 +55,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
                     app.runtimeModulePath.from(runtimeModulePath.map { it.outputDirectory.asFileTree.matching { it.include("*.jar") } })
 
                     baseRules.realizedTargets.forEachInstance<RealizedJvmTarget> { target ->
-                        applyRules(builder, app, target)
+                        applyRules(appRules, builder, app, target)
                     }
 
                     appRules.distributions.forEachInstance<HasEmbeddedJvm>(EmbeddedJvmDist(app, project))
@@ -65,10 +65,10 @@ class JvmApplicationBasePlugin : Plugin<Project> {
             }
         }
 
-        fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableJvmApplication, target: RealizedJvmTarget): TargetRules {
+        private fun applyRules(appRules: ApplicationBasePlugin.Rules, builder: ComponentBasePlugin.Builder, app: MutableJvmApplication, target: RealizedJvmTarget): TargetRules {
             return target.apply {
-                val appRules = ApplicationBasePlugin.applyRules(builder, target)
-                val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
+                val appTargetRules = appRules.applyRules(target)
+                val mainFunction = app.mainClass.map { DeclaredMainClass(it) as JvmAppEntryPoint }.orElse(appTargetRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
 
                 val productionClasses = builder.project.objects.fileCollection()
                 target.compilations.forEach { compilation ->
@@ -80,9 +80,15 @@ class JvmApplicationBasePlugin : Plugin<Project> {
         }
     }
 
-    interface Rules
+    interface Rules {
+        fun applyRules(target: RealizedJvmTarget): TargetRules
+    }
 
-    private object DefaultRules : Rules
+    private object DefaultRules : Rules {
+        override fun applyRules(target: RealizedJvmTarget): TargetRules {
+            return target.applied()
+        }
+    }
 
     interface TargetRules {
         val mainFunction: Provider<JvmAppEntryPoint>

@@ -1,7 +1,6 @@
 package net.rubygrapefruit.plugins.app.internal.plugins
 
 import net.rubygrapefruit.plugins.app.internal.*
-import net.rubygrapefruit.plugins.app.internal.component.ComponentRegistry
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -14,8 +13,6 @@ class ComponentBasePlugin : Plugin<Project> {
             applyBasePlugin()
 
             repositories.mavenCentral()
-
-            extensions.create("componentRegistry", ComponentRegistry::class.java)
         }
     }
 
@@ -66,15 +63,12 @@ class ComponentBasePlugin : Plugin<Project> {
          * The model object should push [HasPlatformTarget] instances to the given consumer as they become available.
          */
         fun start(project: Project, factory: Builder.(Rules) -> Any) {
-            val componentRegistry = project.componentRegistry
-
             val productProducer = DefaultReference<Any>()
 
-            val builder = DefaultBuilder(project, productProducer, componentRegistry)
+            val builder = DefaultBuilder(project, productProducer)
             val rules = applyRules(builder)
             val product = builder.factory(rules)
 
-            componentRegistry.register(product)
             productProducer.register(product)
         }
     }
@@ -108,8 +102,6 @@ class ComponentBasePlugin : Plugin<Project> {
 
         val product: Reference<Any>
 
-        val componentRegistry: ComponentRegistry
-
         /**
          * Runs the given action when the given source set is created or now if the source set already exists
          */
@@ -118,8 +110,7 @@ class ComponentBasePlugin : Plugin<Project> {
 
     private class DefaultBuilder(
         override val project: Project,
-        override val product: Reference<Any>,
-        override val componentRegistry: ComponentRegistry
+        override val product: Reference<Any>
     ) : DefaultExtensible<Builder>(), Builder {
         private val sourceSets = SourceSets(project)
 

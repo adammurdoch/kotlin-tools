@@ -37,7 +37,6 @@ class MultiPlatformApplicationBasePlugin {
                 val executables = DefaultProducer<RealizedNativeExecutable>()
                 executables.forEach { executable ->
                     builder.project.extensions.getByType(NativeBinaries::class.java).executable(executable)
-                    builder.componentRegistry.registerNestedIfNotAlready(executable)
                 }
 
                 for (executable in binaries.withType(Executable::class.java)) {
@@ -52,7 +51,6 @@ class MultiPlatformApplicationBasePlugin {
                 DefaultTargetRules(executables, entryPoint)
             }
         }
-
     }
 
     interface Rules

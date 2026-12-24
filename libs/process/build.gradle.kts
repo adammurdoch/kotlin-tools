@@ -1,4 +1,4 @@
-import net.rubygrapefruit.plugins.app.internal.NativeMachine
+import net.rubygrapefruit.plugins.app.internal.NativeBinaries
 
 plugins {
     id("net.rubygrapefruit.kmp.lib")
@@ -23,29 +23,18 @@ library {
     }
 }
 
-val config = configurations.create("testBinary") {
-    val host = NativeMachine.current
-    attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named("native-binary-${host.kotlinTarget}"))
-    isCanBeResolved = true
-    isCanBeConsumed = false
-}
-
 /*
  * Generate a source file containing the location of the test application.
  */
-val testApp = config.elements.map { elements -> elements.first().asFile.absolutePath }
+val testBinary = NativeBinaries(project).binaryFor(project(":process-test"))
 val outFile = layout.buildDirectory.file("generated-src/commonTest/kotlin/net/rubygrapefruit/process/TestApp.kt")
 val generateResource = tasks.register("generateTestResource", GenerateTestResource::class.java) {
     outputFile = outFile
-    testPath = testApp
+    testPath = testBinary.map { it.asFile.absolutePath }
 }
 
 kotlin {
     sourceSets.getByName("commonTest").kotlin.srcDirs(generateResource.map { outFile.get().asFile.parentFile })
-}
-
-dependencies {
-    add("testBinary", project(":process-test"))
 }
 
 abstract class GenerateTestResource : DefaultTask() {

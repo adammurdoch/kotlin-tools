@@ -8,7 +8,6 @@ import net.rubygrapefruit.plugins.app.internal.tasks.NativeLauncher
 import net.rubygrapefruit.plugins.app.internal.tasks.NativeUiLauncher
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.attributes.Usage
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
@@ -63,18 +62,10 @@ class JvmUiApplicationPlugin : Plugin<Project> {
                             DefaultJvmUiAppDistribution::class.java
                         )
 
-                        val nativeBinary = configurations.create("nativeBinaries${dist.targetMachine.alias}") {
-                            it.attributes.attribute(
-                                Usage.USAGE_ATTRIBUTE,
-                                objects.named(Usage::class.java, "native-binary-${dist.targetMachine.kotlinTarget}")
-                            )
-                            it.isCanBeResolved = true
-                            it.isCanBeConsumed = false
-                        }
-                        dependencies.add(nativeBinary.name, "net.rubygrapefruit.plugins:native-jvm-launcher:1.0-dev")
+                        val binaryForTarget = NativeBinaries(project).binaryFor(dist.targetMachine, "net.rubygrapefruit.plugins:native-jvm-launcher:1.0-dev")
 
                         val launcherTask = tasks.register(dist.taskName("nativeLauncher"), NativeUiLauncher::class.java) {
-                            it.inputFile.set(layout.file(nativeBinary.elements.map { it.first().asFile }))
+                            it.inputFile.set(binaryForTarget)
                             it.outputFile.set(layout.buildDirectory.file(dist.buildDirName("native-launcher") + "/native-launcher.kexe"))
                         }
 

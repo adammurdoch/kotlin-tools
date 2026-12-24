@@ -20,14 +20,14 @@ class NativeUiApplicationPlugin : Plugin<Project> {
 
             MultiPlatformComponentBasePlugin.start(project) { platformContributions ->
                 val baseRules = ComponentBasePlugin.applyRules(this)
-                MultiPlatformApplicationBasePlugin.applyRules(this)
+                val mpAppRules = MultiPlatformApplicationBasePlugin.applyRules(this)
                 val uiRules = UiApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultNativeUiApplication> { app ->
                     app.macOS()
 
                     baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
-                        val appTargetRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
+                        val appTargetRules = mpAppRules.applyRules(target)
 
                         val machine = target.target.target
 

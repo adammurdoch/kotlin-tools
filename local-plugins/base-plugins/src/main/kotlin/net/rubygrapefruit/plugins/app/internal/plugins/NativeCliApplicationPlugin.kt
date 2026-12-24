@@ -18,11 +18,11 @@ open class NativeCliApplicationPlugin : Plugin<Project> {
                 val appRules = ApplicationBasePlugin.applyRules(this)
                 CliApplicationBasePlugin.applyRules(this)
 
-                MultiPlatformApplicationBasePlugin.applyRules(this)
+                val mpAppRules = MultiPlatformApplicationBasePlugin.applyRules(this)
 
                 product.expectIsInstance<_, DefaultNativeCliApplication> { app ->
                     baseRules.realizedTargets.forEachInstance<RealizedMachineTarget> { target ->
-                        val targetAppRules = MultiPlatformApplicationBasePlugin.applyRules(this, app, target)
+                        val targetAppRules = mpAppRules.applyRules(target)
                         targetAppRules.executables.forEach { executable ->
                             executable.executable.linkTaskProvider.configure { task ->
                                 // Need to use reflection as entry point is not exposed as a lazy property

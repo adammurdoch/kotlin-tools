@@ -25,7 +25,7 @@ class MultiPlatformApplicationBasePlugin {
             }
         }
 
-        fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableMultiPlatformApplication, target: RealizedMachineTarget): TargetRules {
+        private fun applyRules(builder: ComponentBasePlugin.Builder, app: MutableMultiPlatformApplication, target: RealizedMachineTarget): TargetRules {
             return target.apply {
                 val appRules = ApplicationBasePlugin.applyRules(builder, target)
                 val entryPoint = app.entryPoint.map { DeclaredEntryPoint(it) as AppEntryPoint }.orElse(appRules.applicationMainFunction.map { DiscoveredEntryPoint(it) })
@@ -53,9 +53,15 @@ class MultiPlatformApplicationBasePlugin {
         }
     }
 
-    interface Rules
+    interface Rules {
+        fun applyRules(target: RealizedMachineTarget): TargetRules
+    }
 
-    private object DefaultRules : Rules
+    private object DefaultRules : Rules {
+        override fun applyRules(target: RealizedMachineTarget): TargetRules {
+            return target.applied()
+        }
+    }
 
     interface TargetRules {
         val entryPoint: Provider<AppEntryPoint>

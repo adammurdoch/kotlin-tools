@@ -37,7 +37,7 @@ class KmpLibraryPlugin : Plugin<Project> {
 
                     val classesDir = files(compilation.compileTaskProvider.flatMap { (it as KotlinJvmCompile).destinationDirectory })
 
-                    val moduleInfoCp = extensions.getByType(JvmModuleRegistry::class.java)
+                    val moduleInfoCp = JvmModuleRegistry(project)
                         .inspectClassPathsFor(target.target.module, classesDir, apiClasspath, runtimeClasspath)
                         .moduleInfoClasspath
 

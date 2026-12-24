@@ -25,9 +25,6 @@ class ComponentBasePlugin : Plugin<Project> {
                 // Use a buffering producer, as creating the model object may produce platform targets
                 // Wait until after the model object is registered before forwarding platform targets
                 val platformTargets = BufferingProducer<HasPlatformTarget>()
-                platformTargets.forEach { value ->
-                    componentRegistry.registerNestedIfNotAlready(value)
-                }
 
                 val realizedTargets = BufferingProducer<RealizedTarget>()
 

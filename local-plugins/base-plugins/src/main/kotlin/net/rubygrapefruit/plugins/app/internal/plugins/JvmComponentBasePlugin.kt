@@ -31,8 +31,6 @@ class JvmComponentBasePlugin {
 
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
-                project.extensions.create("jvmModules", JvmModuleRegistry::class.java)
-
                 val baseRules = ComponentBasePlugin.applyRules(this)
                 baseRules.configuredSourceSets.forEachInstance<HasGeneratedResources> { component ->
                     withSourceSet(component.sourceSetName) { sourceSet ->

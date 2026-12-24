@@ -36,7 +36,7 @@ class JvmLibraryPlugin : Plugin<Project> {
 
                 val classesDir = files(tasks.named("compileKotlin", KotlinCompile::class.java).map { it.destinationDirectory })
 
-                val moduleInfoCp = extensions.getByType(JvmModuleRegistry::class.java)
+                val moduleInfoCp = JvmModuleRegistry(project)
                     .inspectClassPathsFor(lib.module, classesDir, apiClasspath, runtimeClasspath)
                     .moduleInfoClasspath
 

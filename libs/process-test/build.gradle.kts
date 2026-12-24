@@ -1,5 +1,4 @@
-import net.rubygrapefruit.plugins.app.BuildType.Release
-import net.rubygrapefruit.plugins.app.internal.RealizedNativeExecutable
+import net.rubygrapefruit.plugins.app.internal.NativeBinaries
 
 plugins {
     id("net.rubygrapefruit.native.cli-app")
@@ -14,15 +13,4 @@ application {
     }
 }
 
-componentRegistry.each<RealizedNativeExecutable> {
-    derive { executable ->
-        if (executable.canBuildOnHost && executable.buildType == Release) {
-            configurations.create("outgoingNativeBinary${executable.machine.alias}") {
-                attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named("native-binary-${executable.machine.kotlinTarget}"))
-                isCanBeResolved = false
-                isCanBeConsumed = true
-                outgoing.artifact(executable.binaryFile)
-            }
-        }
-    }
-}
+extensions.getByType(NativeBinaries::class.java).publishBinaries()

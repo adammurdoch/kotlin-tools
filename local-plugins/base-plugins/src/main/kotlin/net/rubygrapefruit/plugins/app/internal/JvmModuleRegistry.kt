@@ -12,9 +12,7 @@ import org.gradle.api.artifacts.Configuration
 import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 
-abstract class JvmModuleRegistry(
-    private val project: Project
-) {
+class JvmModuleRegistry(private val project: Project) {
     fun inspectClassPathsFor(
         module: JvmModule,
         classesDirs: FileCollection,

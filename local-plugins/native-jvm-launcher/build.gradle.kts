@@ -1,5 +1,4 @@
-import net.rubygrapefruit.plugins.app.BuildType.Release
-import net.rubygrapefruit.plugins.app.internal.RealizedNativeExecutable
+import net.rubygrapefruit.plugins.app.internal.NativeBinaries
 import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
@@ -16,7 +15,7 @@ application {
     }
     // This is a hack: the Kotlin plugin was attempting to download the native distributions on Linux and Windows, even though they are not targets.
     // Seems to be related to the c-interop for macOS causing some parts of the Kotlin build to be disabled, but not all of them.
-    // Adding a dummy target seems to resolve this
+    // Adding dummy targets seems to resolve this
     nativeDesktop()
 }
 
@@ -38,15 +37,4 @@ kotlin {
     }
 }
 
-componentRegistry.each<RealizedNativeExecutable> {
-    derive { executable ->
-        if (executable.canBuildOnHost && executable.buildType == Release) {
-            configurations.create("outgoingNativeBinary${executable.machine.alias}") {
-                attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named("native-binary-${executable.machine.kotlinTarget}"))
-                isCanBeResolved = false
-                isCanBeConsumed = true
-                outgoing.artifact(executable.binaryFile)
-            }
-        }
-    }
-}
+extensions.getByType(NativeBinaries::class.java).publishBinaries()

@@ -39,7 +39,7 @@ class JvmApplicationBasePlugin : Plugin<Project> {
 
                     val classesDir = project.extensions.getByType(KotlinJvmExtension::class.java).target.compilations.getByName("main").output.classesDirs
 
-                    val moduleInfo = project.extensions.getByType(JvmModuleRegistry::class.java).inspectClassPathsFor(app.module, classesDir, null, runtimeClasspath)
+                    val moduleInfo = JvmModuleRegistry(project).inspectClassPathsFor(app.module, classesDir, null, runtimeClasspath)
 
                     val sourceSet = project.extensions.getByType(SourceSetContainer::class.java).getByName("main")
                     sourceSet.output.dir(moduleInfo.moduleInfoClasspath)

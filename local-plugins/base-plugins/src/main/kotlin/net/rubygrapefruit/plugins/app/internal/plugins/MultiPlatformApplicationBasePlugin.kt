@@ -10,6 +10,8 @@ class MultiPlatformApplicationBasePlugin {
     companion object {
         fun applyRules(builder: ComponentBasePlugin.Builder): Rules {
             return builder.apply {
+                project.extensions.create("executables", NativeBinaries::class.java)
+
                 val baseRules = ComponentBasePlugin.applyRules(builder)
                 MultiPlatformComponentBasePlugin.applyRules(builder)
                 ApplicationBasePlugin.applyRules(builder)
@@ -34,6 +36,7 @@ class MultiPlatformApplicationBasePlugin {
 
                 val executables = DefaultProducer<RealizedNativeExecutable>()
                 executables.forEach { executable ->
+                    builder.project.extensions.getByType(NativeBinaries::class.java).executable(executable)
                     builder.componentRegistry.registerNestedIfNotAlready(executable)
                 }
 

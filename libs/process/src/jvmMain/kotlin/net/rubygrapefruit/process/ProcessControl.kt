@@ -14,8 +14,9 @@ internal actual fun start(spec: ProcessStartSpec): ProcessControl {
     if (spec.directory != null) {
         builder.directory(spec.directory.file())
     }
-    if (!spec.collectStdout) {
-        builder.redirectOutput(Redirect.INHERIT)
+    when (spec.stdout) {
+        is StdOutTarget.Inherit -> builder.redirectOutput(Redirect.INHERIT)
+        is StdOutTarget.RedirectToStdErr, is StdOutTarget.Pipe -> builder.redirectOutput(Redirect.PIPE)
     }
     if (!spec.receiveStdin) {
         builder.redirectInput(Redirect.INHERIT)

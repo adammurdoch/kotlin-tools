@@ -10,12 +10,12 @@ import net.rubygrapefruit.io.stream.WriteDescriptor
 import platform.posix.*
 
 internal actual fun start(spec: ProcessStartSpec): ProcessControl {
-    val stdoutPipe = createPipe(spec.collectStdout)
+    val stdoutPipe = createPipe(spec.stdout == StdOutTarget.Pipe)
     val stdinPipe = createPipe(spec.receiveStdin)
     val pid = fork()
     return when {
-        pid == 0 -> exec(spec, stdoutPipe, stdinPipe)
-        pid > 0 -> processControl(spec, pid, stdoutPipe, stdinPipe)
+        pid == 0 -> childProcess(spec, stdoutPipe, stdinPipe)
+        pid > 0 -> parentProcess(spec, pid, stdoutPipe, stdinPipe)
         else -> {
             stdoutPipe?.close()
             throw IOException("Could not fork child process.", UnixErrorCode.last())
@@ -44,7 +44,7 @@ private class Descriptors(val read: ReadDescriptor, val write: WriteDescriptor) 
     }
 }
 
-private fun processControl(spec: ProcessStartSpec, pid: Int, stdoutPipe: Descriptors?, stdinPipe: Descriptors?): ProcessControl {
+private fun parentProcess(spec: ProcessStartSpec, pid: Int, stdoutPipe: Descriptors?, stdinPipe: Descriptors?): ProcessControl {
     if (stdoutPipe != null) {
         stdoutPipe.write.close()
     }
@@ -54,11 +54,16 @@ private fun processControl(spec: ProcessStartSpec, pid: Int, stdoutPipe: Descrip
     return UnixProcess(spec, pid, stdoutPipe?.read, stdinPipe?.write)
 }
 
-private fun exec(spec: ProcessStartSpec, stdoutPipe: Descriptors?, stdinPipe: Descriptors?): Nothing {
+private fun childProcess(spec: ProcessStartSpec, stdoutPipe: Descriptors?, stdinPipe: Descriptors?): Nothing {
     memScoped {
         if (stdoutPipe != null) {
             stdoutPipe.read.close()
             if (dup2(stdoutPipe.write.descriptor, STDOUT_FILENO) == -1) {
+                throw IOException("Could initialize stdout.", UnixErrorCode.last())
+            }
+        }
+        if (spec.stdout == StdOutTarget.RedirectToStdErr) {
+            if (dup2(STDERR_FILENO, STDOUT_FILENO) == -1) {
                 throw IOException("Could initialize stdout.", UnixErrorCode.last())
             }
         }

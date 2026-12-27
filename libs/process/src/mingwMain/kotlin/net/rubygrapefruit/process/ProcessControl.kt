@@ -12,7 +12,7 @@ import net.rubygrapefruit.io.stream.FileBackedRawSource
 import platform.windows.*
 
 internal actual fun start(spec: ProcessStartSpec): ProcessControl {
-    val stdoutDescriptors = if (spec.collectStdout) {
+    val stdoutDescriptors = if (spec.stdout == StdOutTarget.Pipe) {
         val pipe = pipe()
         if (SetHandleInformation(pipe.read, HANDLE_FLAG_INHERIT.convert(), 0.convert()) == 0) {
             throw IOException("Could set handle information", WinErrorCode.last())

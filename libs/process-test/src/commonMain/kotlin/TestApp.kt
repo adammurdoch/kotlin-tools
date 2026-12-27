@@ -7,6 +7,7 @@ import net.rubygrapefruit.cli.app.CliApp
 import net.rubygrapefruit.file.fileSystem
 import net.rubygrapefruit.io.stream.stdin
 import net.rubygrapefruit.io.stream.stdout
+import net.rubygrapefruit.process.Process
 import kotlin.system.exitProcess
 
 class TestApp : CliApp("test") {
@@ -16,6 +17,7 @@ class TestApp : CliApp("test") {
         action(CountAction(), "count")
         action(HeadAction(), "head")
         action(FailAction(), "fail")
+        action(ExecAndRedirectOutputToError(), "redirect-error")
         action(DefaultAction())
     }
 
@@ -56,6 +58,9 @@ class EchoAction : CliAction() {
     }
 }
 
+/**
+ * Reads [count] lines from stdin and writes them to stdout.
+ */
 class HeadAction : CliAction() {
     val count by int().parameter("count")
 
@@ -89,6 +94,14 @@ class HeadAction : CliAction() {
 class PwdAction : CliAction() {
     override fun run() {
         println(fileSystem.currentDirectory.absolutePath)
+    }
+}
+
+class ExecAndRedirectOutputToError: CliAction() {
+    val commandLine by remainder("command")
+
+    override fun run() {
+        Process.command(commandLine).redirectOutputToError().start().waitFor()
     }
 }
 

@@ -60,6 +60,13 @@ class ProcessBuilderTest {
     }
 
     @Test
+    fun `can run command and redirect output to error`() {
+        // The redirect happens in the test app
+        val out = Process.command(TestApp.path, "redirect-error", TestApp.path, "count", "2").collectOutput().start().waitFor()
+        assertEquals("", out)
+    }
+
+    @Test
     fun `can run command in directory`() {
         val dir = fixture.dir("test") {
         }

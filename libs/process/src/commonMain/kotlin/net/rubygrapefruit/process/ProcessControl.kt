@@ -4,10 +4,16 @@ import kotlinx.io.RawSink
 import kotlinx.io.RawSource
 import net.rubygrapefruit.file.Directory
 
+internal sealed interface StdOutTarget {
+    object Inherit : StdOutTarget
+    object RedirectToStdErr : StdOutTarget
+    object Pipe : StdOutTarget
+}
+
 internal class ProcessStartSpec(
     val commandLine: List<String>,
     val directory: Directory?,
-    val collectStdout: Boolean,
+    val stdout: StdOutTarget,
     val receiveStdin: Boolean,
     val checkExitCode: Boolean
 )

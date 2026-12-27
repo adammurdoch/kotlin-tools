@@ -6,6 +6,13 @@ import kotlinx.io.buffered
 import kotlinx.io.readString
 import net.rubygrapefruit.file.Directory
 
+interface ProcessStarter<T> {
+    fun start(): Process<T>
+}
+
+/**
+ * A process defaults to inheriting stdout, stderr and stdin from the current process. These can be changed using [redirectOutputToError] and [collectOutput].
+ */
 interface ProcessBuilder : ProcessStarter<Unit> {
     /**
      * Specifies the directory to start the process in. Defaults to the current directory of this process.
@@ -13,13 +20,17 @@ interface ProcessBuilder : ProcessStarter<Unit> {
     fun directory(dir: Directory): ProcessBuilder
 
     /**
-     * Starts the process, inheriting stdout, stderr and stdin from this process and failing when the process finishes
-     * with a non-zero exit code.
+     * Starts the process, failing when the process finishes with a non-zero exit code.
      */
     override fun start(): Process<Unit>
 
     /**
-     * Collect the output of the child process into a String.
+     * Redirects the process' stdout to its stderr, failing when the process finishes with a non-zero exit code.
+     */
+    fun redirectOutputToError(): ProcessStarter<Unit>
+
+    /**
+     * Collect the output of the child process into a String, failing when the process finishes with a non-zero exit code.
      */
     fun collectOutput(): ProcessStarter<String>
 
@@ -36,10 +47,6 @@ interface ProcessBuilder : ProcessStarter<Unit> {
     fun <T> withInputAndOutput(action: (Source, Sink) -> T): ProcessStarter<T>
 }
 
-interface ProcessStarter<T> {
-    fun start(): Process<T>
-}
-
 internal class DefaultProcessBuilder(private val commandLine: List<String>) : ProcessBuilder {
     private var dir: Directory? = null
 
@@ -49,11 +56,21 @@ internal class DefaultProcessBuilder(private val commandLine: List<String>) : Pr
     }
 
     override fun start(): Process<Unit> {
-        return ProcessWithNoResult(start(ProcessStartSpec(commandLine, dir, false, false, true)))
+        val spec = ProcessStartSpec(commandLine, dir, StdOutTarget.Inherit, false, true)
+        return ProcessWithNoResult(start(spec))
+    }
+
+    override fun redirectOutputToError(): ProcessStarter<Unit> {
+        val spec = ProcessStartSpec(commandLine, dir, StdOutTarget.RedirectToStdErr, false, true)
+        return object : ProcessStarter<Unit> {
+            override fun start(): Process<Unit> {
+                return ProcessWithNoResult(start(spec))
+            }
+        }
     }
 
     override fun collectOutput(): ProcessStarter<String> {
-        val spec = ProcessStartSpec(commandLine, dir, true, false, true)
+        val spec = ProcessStartSpec(commandLine, dir, StdOutTarget.Pipe, false, true)
         return object : ProcessStarter<String> {
             override fun start(): Process<String> {
                 return ProcessWithStringResult(start(spec))
@@ -62,7 +79,7 @@ internal class DefaultProcessBuilder(private val commandLine: List<String>) : Pr
     }
 
     override fun collectExitCode(): ProcessStarter<Int> {
-        val spec = ProcessStartSpec(commandLine, dir, false, false, false)
+        val spec = ProcessStartSpec(commandLine, dir, StdOutTarget.Inherit, false, false)
         return object : ProcessStarter<Int> {
             override fun start(): Process<Int> {
                 return ProcessWithExitCodeResult(start(spec))
@@ -71,7 +88,7 @@ internal class DefaultProcessBuilder(private val commandLine: List<String>) : Pr
     }
 
     override fun <T> withInputAndOutput(action: (Source, Sink) -> T): ProcessStarter<T> {
-        val spec = ProcessStartSpec(commandLine, dir, true, true, false)
+        val spec = ProcessStartSpec(commandLine, dir, StdOutTarget.Pipe, true, false)
         return object : ProcessStarter<T> {
             override fun start(): Process<T> {
                 return ProcessWithInputAndOutput(action, start(spec))

@@ -14,6 +14,14 @@ private class JvmFileSystem : FileSystem {
      */
     override val userHomeDirectory: Directory
         get() = JvmDirectory(Path.of(System.getProperty("user.home")).toAbsolutePath().normalize())
+
+    override fun dir(path: ElementPath): Directory {
+        return JvmDirectory((path as JvmElementPath).delegate)
+    }
+
+    override fun file(path: ElementPath): RegularFile {
+        return JvmRegularFile((path as JvmElementPath).delegate)
+    }
 }
 
-actual val fileSystem: FileSystem = JvmFileSystem()
+internal actual val fileSystem: FileSystem = JvmFileSystem()

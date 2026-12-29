@@ -12,7 +12,7 @@ open class CliAction : Action() {
      */
     fun path(mustExist: Boolean = true): ConfigurationBuilder<ElementPath> {
         return type { path ->
-            val file = fileSystem.currentDirectory.file(path)
+            val file = FileSystem.local.currentDirectory.file(path)
             if (mustExist && file.metadata().missing) {
                 ConversionResult.Failure("does not exist")
             } else {
@@ -28,7 +28,7 @@ open class CliAction : Action() {
      */
     fun dir(mustExist: Boolean = true): ConfigurationBuilder<Directory> {
         return type { path ->
-            val dir = fileSystem.currentDirectory.dir(path)
+            val dir = FileSystem.local.currentDirectory.dir(path)
             val metadata = dir.metadata()
             if (metadata.directory || (!mustExist && metadata.missing)) {
                 ConversionResult.Success(dir)
@@ -45,7 +45,7 @@ open class CliAction : Action() {
      */
     fun file(mustExist: Boolean = true): ConfigurationBuilder<RegularFile> {
         return type { path ->
-            val file = fileSystem.currentDirectory.file(path)
+            val file = FileSystem.local.currentDirectory.file(path)
             val metadata = file.metadata()
             if (metadata.regularFile || (!mustExist && metadata.missing)) {
                 ConversionResult.Success(file)

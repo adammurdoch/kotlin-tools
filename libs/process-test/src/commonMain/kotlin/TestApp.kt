@@ -4,7 +4,7 @@ import kotlinx.io.readString
 import kotlinx.io.writeCodePointValue
 import net.rubygrapefruit.cli.app.CliAction
 import net.rubygrapefruit.cli.app.CliApp
-import net.rubygrapefruit.file.fileSystem
+import net.rubygrapefruit.file.FileSystem
 import net.rubygrapefruit.io.stream.stdin
 import net.rubygrapefruit.io.stream.stdout
 import net.rubygrapefruit.process.Process
@@ -93,11 +93,11 @@ class HeadAction : CliAction() {
 
 class PwdAction : CliAction() {
     override fun run() {
-        println(fileSystem.currentDirectory.absolutePath)
+        println(FileSystem.local.currentDirectory.absolutePath)
     }
 }
 
-class ExecAndRedirectOutputToError: CliAction() {
+class ExecAndRedirectOutputToError : CliAction() {
     val commandLine by remainder("command")
 
     override fun run() {

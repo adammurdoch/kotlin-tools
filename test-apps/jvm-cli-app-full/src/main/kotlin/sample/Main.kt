@@ -6,10 +6,10 @@ import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.arguments.multiple
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
-import net.rubygrapefruit.file.fileSystem
+import net.rubygrapefruit.file.FileSystem
 import net.rubygrapefruit.store.Store
 
-private val storeDirectory = fileSystem.userHomeDirectory.dir(".todo")
+private val storeDirectory = FileSystem.local.userHomeDirectory.dir(".todo")
 
 class TodoApp : CliktCommand() {
     init {

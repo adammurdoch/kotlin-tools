@@ -4,7 +4,7 @@ import net.rubygrapefruit.file.*
 
 class FilesFixture {
     val testDir by lazy {
-        val baseDir = fileSystem.currentDirectory.dir("build/test files")
+        val baseDir = FileSystem.local.currentDirectory.dir("build/test files")
         baseDir.createDirectories()
         baseDir.createTemporaryDirectory()
     }

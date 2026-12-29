@@ -10,9 +10,17 @@ private class WinFileSystem : FileSystem {
     override val currentDirectory: Directory = getCurrentDirectory()
 
     override val userHomeDirectory: Directory = getHomeDirectory()
+
+    override fun dir(path: ElementPath): Directory {
+        return WinDirectory(path)
+    }
+
+    override fun file(path: ElementPath): RegularFile {
+        return WinRegularFile(path)
+    }
 }
 
-actual val fileSystem: FileSystem = WinFileSystem()
+internal actual val fileSystem: FileSystem = WinFileSystem()
 
 private fun getCurrentDirectory(): WinDirectory {
     return memScoped {

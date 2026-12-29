@@ -14,9 +14,19 @@ interface FileSystem {
      */
     val userHomeDirectory: Directory
 
+    /**
+     * Creates a [Directory] with the given path. Note: does not check whether the file exists or is a regular file.
+     */
+    fun dir(path: ElementPath): Directory
+
+    /**
+     * Creates a [RegularFile] with the given path. Note: does not check whether the file exists or is a regular file.
+     */
+    fun file(path: ElementPath): RegularFile
+
     companion object {
         val local: FileSystem get() = fileSystem
     }
 }
 
-expect val fileSystem: FileSystem
+internal expect val fileSystem: FileSystem

@@ -5,7 +5,7 @@ import net.rubygrapefruit.file.fixtures.AbstractFileTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class PathExtensionsTest : AbstractFileTest() {
+class KotlinXPathExtensionsTest : AbstractFileTest() {
     @Test
     fun `can convert relative Path to ElementPath`() {
         val element = fileSystem.currentDirectory.file("file.txt")

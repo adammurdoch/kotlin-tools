@@ -14,9 +14,17 @@ private class UnixFileSystem : FileSystem {
 
     override val userHomeDirectory: Directory
         get() = getUserHomeDir()
+
+    override fun dir(path: ElementPath): Directory {
+        return UnixDirectory(path)
+    }
+
+    override fun file(path: ElementPath): RegularFile {
+        return UnixRegularFile(path)
+    }
 }
 
-actual val fileSystem: FileSystem = UnixFileSystem()
+internal actual val fileSystem: FileSystem = UnixFileSystem()
 
 internal fun getUserHomeDir(): UnixDirectory {
     return memScoped {

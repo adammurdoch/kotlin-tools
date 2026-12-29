@@ -5,12 +5,12 @@ import kotlinx.io.files.Path
 /**
  * Converts this [Path] to an [ElementPath]
  */
-fun Path.resolve(): ElementPath = FileSystem.local.currentDirectory.path.resolve(toString())
+fun Path.elementPath(): ElementPath = FileSystem.local.currentDirectory.path.resolve(toString())
 
 /**
  * Converts this [Path] to a [Directory]
  */
-fun Path.toDir(): Directory = FileSystem.local.currentDirectory.dir(toString())
+fun Path.dir(): Directory = FileSystem.local.currentDirectory.dir(toString())
 
 /**
  * Converts this [Path] to a [RegularFile]

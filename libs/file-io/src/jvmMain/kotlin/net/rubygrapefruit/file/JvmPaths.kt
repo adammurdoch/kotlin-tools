@@ -5,9 +5,14 @@ import java.nio.file.Path
 /**
  * Converts this JVM [Path] to an [ElementPath]
  */
-fun Path.resolve(): ElementPath = JvmElementPath(toAbsolutePath().normalize())
+fun Path.elementPath(): ElementPath = JvmElementPath(toAbsolutePath().normalize())
 
 /**
  * Converts this JVM [Path] to a [Directory]
  */
-fun Path.toDir(): Directory = JvmDirectory(toAbsolutePath().normalize())
+fun Path.dir(): Directory = JvmDirectory(toAbsolutePath().normalize())
+
+/**
+ * Converts this JVM [Path] to a [RegularFile]
+ */
+fun Path.file(): RegularFile = JvmRegularFile(toAbsolutePath().normalize())

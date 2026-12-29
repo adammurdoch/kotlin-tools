@@ -10,7 +10,7 @@ class PathExtensionsTest : AbstractFileTest() {
     fun `can convert relative Path to ElementPath`() {
         val element = fileSystem.currentDirectory.file("file.txt")
         val path = Path("file.txt")
-        val filePath = path.resolve()
+        val filePath = path.elementPath()
         assertEquals(element.absolutePath, filePath.absolutePath)
     }
 
@@ -18,7 +18,7 @@ class PathExtensionsTest : AbstractFileTest() {
     fun `can convert absolute Path to ElementPath`() {
         val element = fileSystem.currentDirectory.file("file.txt")
         val path = Path(element.absolutePath)
-        val filePath = path.resolve()
+        val filePath = path.elementPath()
         assertEquals(element.absolutePath, filePath.absolutePath)
     }
 
@@ -26,7 +26,7 @@ class PathExtensionsTest : AbstractFileTest() {
     fun `can convert relative Path to Directory`() {
         val element = fileSystem.currentDirectory.dir("dir")
         val path = Path("dir")
-        val dir = path.toDir()
+        val dir = path.dir()
         assertEquals(element.absolutePath, dir.absolutePath)
     }
 
@@ -34,7 +34,7 @@ class PathExtensionsTest : AbstractFileTest() {
     fun `can convert absolute Path to Directory`() {
         val element = fileSystem.currentDirectory.dir("dir")
         val path = Path(element.absolutePath)
-        val dir = path.toDir()
+        val dir = path.dir()
         assertEquals(element.absolutePath, dir.absolutePath)
     }
 

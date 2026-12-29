@@ -28,7 +28,7 @@ class JvmExtensionsTest : AbstractFileTest() {
     fun `can convert relative Java File to ElementPath`() {
         val element = fileSystem.currentDirectory.file("file.txt")
         val file = File("file.txt")
-        val filePath = file.resolve()
+        val filePath = file.elementPath()
         assertEquals(element.absolutePath, filePath.absolutePath)
     }
 
@@ -36,7 +36,7 @@ class JvmExtensionsTest : AbstractFileTest() {
     fun `can convert absolute Java File to ElementPath`() {
         val element = fileSystem.currentDirectory.file("file.txt")
         val file = File("file.txt").absoluteFile
-        val filePath = file.resolve()
+        val filePath = file.elementPath()
         assertEquals(element.absolutePath, filePath.absolutePath)
     }
 
@@ -44,15 +44,23 @@ class JvmExtensionsTest : AbstractFileTest() {
     fun `can convert relative Java File to Directory`() {
         val element = fileSystem.currentDirectory.dir("dir")
         val file = File("dir")
-        val dir = file.toDir()
+        val dir = file.dir()
         assertEquals(element.absolutePath, dir.absolutePath)
+    }
+
+    @Test
+    fun `can convert relative Java File to RegularFile`() {
+        val element = fileSystem.currentDirectory.file("file")
+        val file = File("file")
+        val regularFile = file.file()
+        assertEquals(element.absolutePath, regularFile.absolutePath)
     }
 
     @Test
     fun `can convert relative Java Path to ElementPath`() {
         val element = fileSystem.currentDirectory.file("file.txt")
         val path = File("file.txt").toPath()
-        val filePath = path.resolve()
+        val filePath = path.elementPath()
         assertEquals(element.absolutePath, filePath.absolutePath)
     }
 
@@ -60,7 +68,15 @@ class JvmExtensionsTest : AbstractFileTest() {
     fun `can convert relative Java Path to Directory`() {
         val element = fileSystem.currentDirectory.dir("dir")
         val path = File("dir").toPath()
-        val dir = path.toDir()
+        val dir = path.dir()
         assertEquals(element.absolutePath, dir.absolutePath)
+    }
+
+    @Test
+    fun `can convert relative Java Path to RegularFile`() {
+        val element = fileSystem.currentDirectory.file("file")
+        val path = File("file").toPath()
+        val regularFile = path.file()
+        assertEquals(element.absolutePath, regularFile.absolutePath)
     }
 }

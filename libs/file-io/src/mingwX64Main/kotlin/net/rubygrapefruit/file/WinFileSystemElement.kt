@@ -260,7 +260,7 @@ internal class WinRegularFile(path: ElementPath) : WinFileSystemElement(path), R
             null
         )
         if (handle == INVALID_HANDLE_VALUE) {
-            throw openFile(this@WinRegularFile, errorCode = WinErrorCode.last())
+            throw openFile(this, errorCode = WinErrorCode.last())
         }
         return WinFileContent(FileSource(this), handle!!)
     }
@@ -276,7 +276,7 @@ internal class WinRegularFile(path: ElementPath) : WinFileSystemElement(path), R
             null
         )
         if (handle == INVALID_HANDLE_VALUE) {
-            throw writeToFile(this@WinRegularFile, errorCode = WinErrorCode.last())
+            throw writeToFile(this, errorCode = WinErrorCode.last())
         }
         return try {
             FileBackedRawSink(FileSource(this), handle!!).use {
@@ -304,7 +304,7 @@ internal class WinRegularFile(path: ElementPath) : WinFileSystemElement(path), R
             if (GetLastError().convert<Int>() == ERROR_FILE_NOT_FOUND) {
                 throw readFileThatDoesNotExist(absolutePath)
             }
-            throw readFile(this@WinRegularFile, errorCode = WinErrorCode.last())
+            throw readFile(this, errorCode = WinErrorCode.last())
         }
         return try {
             FileBackedRawSource(FileSource(this), handle!!).use {
@@ -337,19 +337,25 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
                 0.convert(),
                 null,
                 OPEN_EXISTING.convert(),
-                FILE_ATTRIBUTE_NORMAL.convert(),
+                FILE_FLAG_OPEN_REPARSE_POINT.convert(),
                 null
             )
             if (handle == INVALID_HANDLE_VALUE) {
                 if (GetLastError().convert<Int>() == ERROR_PATH_NOT_FOUND) {
                     throw readMissingSymlink(absolutePath)
                 }
-                throw NativeException("Could not read symlink $absolutePath")
+                throw NativeException("Could not open symlink $absolutePath")
             }
             try {
                 val size = GetFinalPathNameByHandleW(handle, null, 0.convert(), FILE_NAME_NORMALIZED.convert())
+                if (size <= 0.convert()) {
+                    throw NativeException("Could not resolve symlink $absolutePath")
+                }
                 val buffer = allocArray<WCHARVar>(size.convert())
-                GetFinalPathNameByHandleW(handle, buffer, size, FILE_NAME_NORMALIZED.convert())
+                val result = GetFinalPathNameByHandleW(handle, buffer, size, FILE_NAME_NORMALIZED.convert())
+                if (result != size) {
+                    throw NativeException("Could not read symlink $absolutePath")
+                }
                 buffer.toKString().removePrefix("""\\?\""")
             } finally {
                 CloseHandle(handle)

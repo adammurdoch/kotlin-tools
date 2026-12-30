@@ -117,18 +117,6 @@ internal fun listDirectory(directory: Directory, errorCode: ErrorCode = NoErrorC
 }
 
 /**
- * Tries to infer why a directory could not be deleted.
- */
-internal fun deleteDirectory(directory: Directory, cause: Throwable? = null): FileSystemException {
-    val metadata = directory.metadata()
-    return if (!metadata.missing) {
-        FileSystemException("Could not delete directory ${directory.absolutePath} as it is not a directory.", cause)
-    } else {
-        FileSystemException("Could not delete directory ${directory.absolutePath}.", cause)
-    }
-}
-
-/**
  * Tries to infer why a file could not be opened.
  */
 internal fun openFile(file: RegularFile, errorCode: ErrorCode = NoErrorCode, cause: Throwable? = null): FileSystemException {

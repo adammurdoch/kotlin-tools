@@ -10,6 +10,7 @@ interface SymLink : FileSystemElement {
      * Reads the symlink target.
      *
      * @throws SymlinkPermissionException When the current process does not have permission to read the symlink.
+     * @throws FileSystemException When this symlink does not support [FileSystemCapability.ReadSymlink].
      * @throws FileSystemException When the symlink cannot be read for some other reason.
      */
     @Throws(FileSystemException::class)

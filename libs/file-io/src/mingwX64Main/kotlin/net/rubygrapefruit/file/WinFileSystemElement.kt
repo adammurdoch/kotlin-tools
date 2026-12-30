@@ -6,8 +6,8 @@ import kotlinx.cinterop.*
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.io.buffered
-import net.rubygrapefruit.io.Resource
 import net.rubygrapefruit.error.WinErrorCode
+import net.rubygrapefruit.io.Resource
 import net.rubygrapefruit.io.stream.FileBackedRawSink
 import net.rubygrapefruit.io.stream.FileBackedRawSource
 import platform.windows.*
@@ -40,6 +40,7 @@ internal open class WinFileSystemElement(override val path: ElementPath) : Abstr
         return when (capability) {
             FileSystemCapability.PosixPermissions -> false
             FileSystemCapability.SetSymLinkPosixPermissions -> false
+            FileSystemCapability.ReadSymlink -> false
         }
     }
 

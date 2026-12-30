@@ -72,7 +72,9 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         link.writeSymLink(file.name)
 
         assertIs<SymlinkMetadata>(link.metadata().get())
-        assertEquals(file.name, link.readSymLink())
+        whenSupported(link, FileSystemCapability.ReadSymlink) {
+            assertEquals(file.name, link.readSymLink())
+        }
     }
 
     @Test
@@ -207,23 +209,18 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val file = fixture.file("file")
         val symLink = fixture.symlink("link", file.name)
 
-        if (!symLink.supports(FileSystemCapability.SetSymLinkPosixPermissions) || !symLink.supports(FileSystemCapability.PosixPermissions)) {
-            return
+        whenSupported(symLink, FileSystemCapability.SetSymLinkPosixPermissions, FileSystemCapability.PosixPermissions) {
+            assertNotEquals(PosixPermissions.readOnlyFile, symLink.posixPermissions())
+            assertNotEquals(PosixPermissions.readWriteFile, symLink.posixPermissions())
+
+            file.setPermissions(PosixPermissions.readOnlyFile)
+
+            assertNotEquals(file.posixPermissions(), symLink.posixPermissions())
+
+            symLink.setPermissions(PosixPermissions.readWriteFile)
+
+            assertEquals(PosixPermissions.readWriteFile, symLink.posixPermissions())
         }
-
-        assertNotEquals(PosixPermissions.readOnlyFile, symLink.posixPermissions())
-        assertNotEquals(PosixPermissions.readWriteFile, symLink.posixPermissions())
-
-        file.setPermissions(PosixPermissions.readOnlyFile)
-
-        assertNotEquals(file.posixPermissions(), symLink.posixPermissions())
-
-        if (!symLink.supports(FileSystemCapability.SetSymLinkPosixPermissions)) {
-            return
-        }
-        symLink.setPermissions(PosixPermissions.readWriteFile)
-
-        assertEquals(PosixPermissions.readWriteFile, symLink.posixPermissions())
     }
 
     @Test
@@ -240,13 +237,12 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
     fun `cannot read unreadable symlink`() {
         val file = fixture.file("file.txt")
         val link = fixture.symlink("link.txt", file.absolutePath)
-        if (!link.supports(FileSystemCapability.SetSymLinkPosixPermissions) || !link.supports(FileSystemCapability.PosixPermissions)) {
-            return
-        }
-        link.setPermissions(link.posixPermissions().writeOnly())
+        whenSupported(link, FileSystemCapability.SetSymLinkPosixPermissions, FileSystemCapability.PosixPermissions) {
+            link.setPermissions(link.posixPermissions().writeOnly())
 
-        failsWith<SymlinkPermissionException>("Symlink $link is not readable.") {
-            link.readSymLink()
+            failsWith<SymlinkPermissionException>("Symlink $link is not readable.") {
+                link.readSymLink()
+            }
         }
     }
 }

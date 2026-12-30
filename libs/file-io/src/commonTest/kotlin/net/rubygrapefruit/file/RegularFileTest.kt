@@ -785,13 +785,11 @@ class RegularFileTest : AbstractFileSystemElementTest<RegularFile>() {
     @Test
     fun `can make file executable`() {
         val file = fixture.file("file")
-        if (!file.supports(FileSystemCapability.PosixPermissions)) {
-            return
+        whenSupported(file, FileSystemCapability.PosixPermissions) {
+            assertFalse(file.posixPermissions().isOwnerExecutable)
+
+            file.setPermissions(file.posixPermissions().executable())
+            assertTrue(file.posixPermissions().isOwnerExecutable)
         }
-
-        assertFalse(file.posixPermissions().isOwnerExecutable)
-
-        file.setPermissions(file.posixPermissions().executable())
-        assertTrue(file.posixPermissions().isOwnerExecutable)
     }
 }

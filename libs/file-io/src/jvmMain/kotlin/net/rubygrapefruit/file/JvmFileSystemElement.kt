@@ -93,6 +93,7 @@ internal open class JvmFileSystemElement(protected val delegate: Path) : Abstrac
         return when (capability) {
             FileSystemCapability.PosixPermissions -> posixFileAttributeView() != null
             FileSystemCapability.SetSymLinkPosixPermissions -> false
+            FileSystemCapability.ReadSymlink -> true
         }
     }
 

@@ -16,6 +16,12 @@ abstract class AbstractFileSystemElementTest<T : FileSystemElement> : AbstractFi
         return element.supports(FileSystemCapability.PosixPermissions)
     }
 
+    protected fun <T : FileSystemElement> whenSupported(element: T, capability: FileSystemCapability, vararg extraCapabilities: FileSystemCapability, action: (T) -> Unit) {
+        if (element.supports(capability) && extraCapabilities.all { element.supports(it) }) {
+            action(element)
+        }
+    }
+
     @Test
     fun `can query path elements`() {
         val element = create("file")

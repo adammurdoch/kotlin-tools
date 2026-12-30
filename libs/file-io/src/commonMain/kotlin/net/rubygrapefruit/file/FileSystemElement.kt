@@ -16,12 +16,16 @@ sealed interface FileSystemElement : HasPath {
 
     /**
      * Returns a snapshot of the current permissions. Does not follow symlinks.
+     *
+     * @throws FileSystemException When this element does not support [FileSystemCapability.PosixPermissions].
      */
     @Throws(FileSystemException::class)
     fun posixPermissions(): PosixPermissions
 
     /**
-     * Sets the permissions of this element. Note that when this element is a symlink, the permissions of the symlink itself are changed.
+     * Sets the permissions of this element. When this element is a symlink, the permissions of the symlink itself are changed.
+     *
+     * @throws FileSystemException When this element does not support both [FileSystemCapability.PosixPermissions] and [FileSystemCapability.SetSymLinkPosixPermissions].
      */
     @Throws(FileSystemException::class)
     fun setPermissions(permissions: PosixPermissions)

@@ -353,7 +353,7 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
                 }
                 val buffer = allocArray<WCHARVar>(size.convert())
                 val result = GetFinalPathNameByHandleW(handle, buffer, size, FILE_NAME_NORMALIZED.convert())
-                if (result != size) {
+                if (result > size || result <= 0.convert()) {
                     throw NativeException("Could not read symlink $absolutePath")
                 }
                 buffer.toKString().removePrefix("""\\?\""")

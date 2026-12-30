@@ -5,28 +5,20 @@ package net.rubygrapefruit.process
 import kotlinx.cinterop.*
 import kotlinx.io.RawSink
 import kotlinx.io.RawSource
-import net.rubygrapefruit.io.IOException
 import net.rubygrapefruit.error.WinErrorCode
+import net.rubygrapefruit.io.IOException
 import net.rubygrapefruit.io.stream.FileBackedRawSink
 import net.rubygrapefruit.io.stream.FileBackedRawSource
 import platform.windows.*
 
 internal actual fun start(spec: ProcessStartSpec): ProcessControl {
     val stdoutDescriptors = if (spec.stdout == StdOutTarget.Pipe) {
-        val pipe = pipe()
-        if (SetHandleInformation(pipe.read, HANDLE_FLAG_INHERIT.convert(), 0.convert()) == 0) {
-            throw IOException("Could set handle information", WinErrorCode.last())
-        }
-        pipe
+        readPipe()
     } else {
         null
     }
     val stdinDescriptors = if (spec.receiveStdin) {
-        val pipe = pipe()
-        if (SetHandleInformation(pipe.write, HANDLE_FLAG_INHERIT.convert(), 0.convert()) == 0) {
-            throw IOException("Could set handle information", WinErrorCode.last())
-        }
-        pipe
+        writePipe()
     } else {
         null
     }
@@ -50,6 +42,10 @@ internal actual fun start(spec: ProcessStartSpec): ProcessControl {
         if (stdoutDescriptors != null) {
             startupInfo.dwFlags = STARTF_USESTDHANDLES.convert()
             startupInfo.hStdOutput = stdoutDescriptors.write
+        }
+        if (spec.stdout == StdOutTarget.RedirectToStdErr) {
+            startupInfo.dwFlags = STARTF_USESTDHANDLES.convert()
+            startupInfo.hStdOutput = GetStdHandle(STD_ERROR_HANDLE)
         }
         if (stdinDescriptors != null) {
             startupInfo.dwFlags = STARTF_USESTDHANDLES.convert()
@@ -119,6 +115,22 @@ internal actual fun start(spec: ProcessStartSpec): ProcessControl {
             }
         }
     }
+}
+
+private fun writePipe(): Descriptors {
+    val pipe = pipe()
+    if (SetHandleInformation(pipe.write, HANDLE_FLAG_INHERIT.convert(), 0.convert()) == 0) {
+        throw IOException("Could set handle information", WinErrorCode.last())
+    }
+    return pipe
+}
+
+private fun readPipe(): Descriptors {
+    val pipe = pipe()
+    if (SetHandleInformation(pipe.read, HANDLE_FLAG_INHERIT.convert(), 0.convert()) == 0) {
+        throw IOException("Could set handle information", WinErrorCode.last())
+    }
+    return pipe
 }
 
 private fun pipe(): Descriptors {

@@ -86,6 +86,8 @@ internal fun unreadableSymlink(path: String, errorCode: ErrorCode = NoErrorCode,
 
 internal fun readMissingSymlink(path: String) = FileSystemException("Could not read symlink $path as it does not exist.")
 
+internal fun readSymlinkNotSupported(path: String) = notSupported(path, "read symlink")
+
 internal fun setPermissionsNotSupported(path: String) = notSupported(path, "set POSIX permissions on")
 
 internal fun setPermissionsOnMissingElement(path: String) = FileSystemException("Could not set POSIX permissions on $path as it does not exist.")
@@ -93,7 +95,7 @@ internal fun setPermissionsOnMissingElement(path: String) = FileSystemException(
 internal fun setPermissions(path: String, errorCode: ErrorCode = NoErrorCode, cause: Throwable? = null) =
     FileSystemException("Could not set POSIX permissions on $path.", errorCode, cause)
 
-internal fun readPermissionNotSupported(path: String) = UnsupportedOperation<Any>(path, "read POSIX permissions for").failure
+internal fun readPermissionNotSupported(path: String) = notSupported(path, "read POSIX permissions for")
 
 internal fun readPermissionOnMissingElement(path: String) = MissingEntry<Any> { FileSystemException("Could not read POSIX permissions for $path as it does not exist.") }.failure
 

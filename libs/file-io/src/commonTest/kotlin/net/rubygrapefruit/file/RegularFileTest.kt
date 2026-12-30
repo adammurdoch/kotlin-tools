@@ -256,7 +256,7 @@ class RegularFileTest : AbstractFileSystemElementTest<RegularFile>() {
         val file = fixture.testDir.file("file")
         file.writeText("ignored")
 
-        listOf("123", "").forEachIndexed { index, string ->
+        listOf("123", "").forEachIndexed { _, string ->
             val bytes = string.encodeToByteArray()
 
             val result = file.write { stream ->

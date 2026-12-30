@@ -48,7 +48,9 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         link.writeSymLink("1234")
 
         assertIs<SymlinkMetadata>(link.metadata().get())
-        assertEquals("1234", link.readSymLink())
+        whenSupported(link, FileSystemCapability.ReadSymlink) {
+            assertEquals("1234", link.readSymLink())
+        }
     }
 
     @Test
@@ -88,7 +90,9 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         link.writeSymLink(dir.name)
 
         assertIs<SymlinkMetadata>(link.metadata().get())
-        assertEquals(dir.name, link.readSymLink())
+        whenSupported(link, FileSystemCapability.ReadSymlink) {
+            assertEquals(dir.name, link.readSymLink())
+        }
     }
 
     @Test
@@ -228,8 +232,22 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val parent = fixture.testDir.dir("dir")
         val link = parent.symLink("file.txt")
 
-        failsWith<FileSystemException>("Could not read symlink $link as it does not exist.") {
-            link.readSymLink()
+        whenSupported(link, FileSystemCapability.ReadSymlink) {
+            failsWith<FileSystemException>("Could not read symlink $link as it does not exist.") {
+                link.readSymLink()
+            }
+        }
+    }
+
+    @Test
+    fun `cannot read symlink when capability is not supported`() {
+        val parent = fixture.testDir.dir("dir")
+        val link = parent.symLink("file.txt")
+
+        whenNotSupported(link, FileSystemCapability.ReadSymlink) {
+            failsWith<FileSystemException>("Could not read symlink $link as it is not supported by this filesystem.") {
+                link.readSymLink()
+            }
         }
     }
 
@@ -237,7 +255,7 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
     fun `cannot read unreadable symlink`() {
         val file = fixture.file("file.txt")
         val link = fixture.symlink("link.txt", file.absolutePath)
-        whenSupported(link, FileSystemCapability.SetSymLinkPosixPermissions, FileSystemCapability.PosixPermissions) {
+        whenSupported(link, FileSystemCapability.ReadSymlink, FileSystemCapability.SetSymLinkPosixPermissions, FileSystemCapability.PosixPermissions) {
             link.setPermissions(link.posixPermissions().writeOnly())
 
             failsWith<SymlinkPermissionException>("Symlink $link is not readable.") {

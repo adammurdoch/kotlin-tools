@@ -7,7 +7,7 @@ interface SymLink : FileSystemElement {
     override val parent: Directory
 
     /**
-     * Reads the symlink target.
+     * Reads the symlink's target.
      *
      * @throws SymlinkPermissionException When the current process does not have permission to read the symlink.
      * @throws FileSystemException When this symlink does not support [FileSystemCapability.ReadSymlink].
@@ -18,6 +18,8 @@ interface SymLink : FileSystemElement {
 
     /**
      * Resolves this symlink to its target element. Follows symlinks to reach something that is not a symlink
+     *
+     * Note that this method can be called when this symlink does not support [FileSystemCapability.ReadSymlink].
      */
     fun resolve(): Result<ElementSnapshot> {
         var current = this

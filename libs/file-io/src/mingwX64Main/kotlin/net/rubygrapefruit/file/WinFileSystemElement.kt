@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class, ExperimentalStdlibApi::class)
+@file:OptIn(ExperimentalForeignApi::class)
 
 package net.rubygrapefruit.file
 
@@ -326,7 +326,11 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
     }
 
     override fun readSymLink(): String {
-        return memScoped {
+        throw readSymlinkNotSupported(path.absolutePath)
+    }
+
+    override fun resolve(): Result<ElementSnapshot> {
+        val target = memScoped {
             val handle = CreateFileW(
                 absolutePath,
                 GENERIC_READ,
@@ -351,6 +355,7 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
                 CloseHandle(handle)
             }
         }
+        return metadata(target).map { WinElementSnapshot(WinPath(target), it) }
     }
 
     override fun writeSymLink(target: String) {

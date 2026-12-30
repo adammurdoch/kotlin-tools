@@ -27,17 +27,17 @@ interface HasPath {
     fun snapshot(): Result<ElementSnapshot>
 
     /**
-     * Views this element as a regular file. Does not check whether the file system element is a regular file.
+     * Views this element as a regular file. Does not check whether the file system element exists or is a regular file.
      */
     fun toFile(): RegularFile
 
     /**
-     * Views this element as a directory. Does not check whether the file system element is a directory file.
+     * Views this element as a directory. Does not check whether the file system element exists or is a directory.
      */
     fun toDir(): Directory
 
     /**
-     * Views this element as a symlink. Does not check whether the file system element is a symlink file.
+     * Views this element as a symlink. Does not check whether the file system element exists or is a symlink.
      */
     fun toSymLink(): SymLink
 }

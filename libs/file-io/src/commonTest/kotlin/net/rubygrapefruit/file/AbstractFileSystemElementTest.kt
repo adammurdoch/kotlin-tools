@@ -22,6 +22,12 @@ abstract class AbstractFileSystemElementTest<T : FileSystemElement> : AbstractFi
         }
     }
 
+    protected fun <T : FileSystemElement> whenNotSupported(element: T, capability: FileSystemCapability, action: (T) -> Unit) {
+        if (!element.supports(capability)) {
+            action(element)
+        }
+    }
+
     @Test
     fun `can query path elements`() {
         val element = create("file")

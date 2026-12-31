@@ -107,8 +107,8 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val result = link.resolve()
 
         assertIs<Success<*>>(result)
-        assertIs<RegularFileMetadata>(result.get().metadata)
         assertEquals(target.path, result.get().path)
+        assertIs<RegularFileMetadata>(result.get().metadata)
     }
 
     @Test
@@ -123,8 +123,8 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val result = link.resolve()
 
         assertIs<Success<*>>(result)
-        assertIs<RegularFileMetadata>(result.get().metadata)
         assertEquals(target.path, result.get().path)
+        assertIs<RegularFileMetadata>(result.get().metadata)
     }
 
     @Test
@@ -139,8 +139,8 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val result = link.resolve()
 
         assertIs<Success<*>>(result)
-        assertIs<RegularFileMetadata>(result.get().metadata)
         assertEquals(target.path, result.get().path)
+        assertIs<RegularFileMetadata>(result.get().metadata)
     }
 
     @Test
@@ -157,8 +157,8 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val result = link2.resolve()
 
         assertIs<Success<*>>(result)
-        assertIs<RegularFileMetadata>(result.get().metadata)
         assertEquals(target.path, result.get().path)
+        assertIs<RegularFileMetadata>(result.get().metadata)
     }
 
     @Test
@@ -176,8 +176,8 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val result = link.resolve()
 
         assertIs<Success<*>>(result)
-        assertIs<RegularFileMetadata>(result.get().metadata)
         assertEquals(target.path, result.get().path)
+        assertIs<RegularFileMetadata>(result.get().metadata)
     }
 
     @Test
@@ -193,8 +193,8 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         val result = link.resolve()
 
         assertIs<Success<*>>(result)
-        assertIs<DirectoryMetadata>(result.get().metadata)
         assertEquals(target.path, result.get().path)
+        assertIs<DirectoryMetadata>(result.get().metadata)
     }
 
     @Test

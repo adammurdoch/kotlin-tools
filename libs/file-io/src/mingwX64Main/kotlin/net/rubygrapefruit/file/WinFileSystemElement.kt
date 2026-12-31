@@ -334,10 +334,10 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
             val handle = CreateFileW(
                 absolutePath,
                 GENERIC_READ,
-                0.convert(),
+                FILE_SHARE_READ.convert(),
                 null,
                 OPEN_EXISTING.convert(),
-                FILE_FLAG_OPEN_REPARSE_POINT.convert(),
+                FILE_FLAG_BACKUP_SEMANTICS.convert(),
                 null
             )
             if (handle == INVALID_HANDLE_VALUE) {

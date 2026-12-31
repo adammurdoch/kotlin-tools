@@ -79,6 +79,7 @@ internal open class UnixFileSystemElement(override val path: ElementPath) : Abst
             FileSystemCapability.SetSymLinkPosixPermissions -> canSetSymLinkPermissions
             FileSystemCapability.PosixPermissions -> true
             FileSystemCapability.ReadSymlink -> true
+            FileSystemCapability.ResolveSymlinkWithMissingTarget -> true
         }
     }
 }

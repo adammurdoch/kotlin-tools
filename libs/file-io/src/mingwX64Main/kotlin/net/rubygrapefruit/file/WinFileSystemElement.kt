@@ -41,6 +41,7 @@ internal open class WinFileSystemElement(override val path: ElementPath) : Abstr
             FileSystemCapability.PosixPermissions -> false
             FileSystemCapability.SetSymLinkPosixPermissions -> false
             FileSystemCapability.ReadSymlink -> false
+            FileSystemCapability.ResolveSymlinkWithMissingTarget -> false
         }
     }
 
@@ -345,9 +346,7 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
                     throw readMissingSymlink(absolutePath)
                 }
                 // Failure 1 - Fails with ERROR_FILE_NOT_FOUND when target is missing
-                // Failure 2 - Fails when symlink is a relative path with '/' separator (instead of '\\')
-                // Failure 3 - Fails when target is a directory - symlink should be created with 'directory' flag?
-                // Failure 4 - Cannot write a symlink when it already exists
+                // Failure 2 - Fails when target is a directory - symlink should be created with 'directory' flag?
                 throw NativeException("Could not open symlink $absolutePath")
             }
             try {
@@ -369,13 +368,16 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
     }
 
     override fun writeSymLink(target: String) {
-        val current = metadata()
-        if (current.symlink) {
+        val linkMetadata = metadata()
+        if (linkMetadata.symlink) {
             if (DeleteFileW(absolutePath) == 0) {
                 throw NativeException("Could not replace symbolic link $absolutePath.")
             }
         }
-        if (CreateSymbolicLinkW(absolutePath, target.replace("/", "\\"), 0.convert()) == 0.convert<BOOLEAN>()) {
+        val targetMetadata = metadata(path.resolve(target).absolutePath)
+        val flags = if (targetMetadata.directory) SYMBOLIC_LINK_FLAG_DIRECTORY else 0
+
+        if (CreateSymbolicLinkW(absolutePath, target.replace("/", "\\"), flags.convert()) == 0.convert<BOOLEAN>()) {
             throw NativeException("Could not create symbolic link $absolutePath.")
         }
     }

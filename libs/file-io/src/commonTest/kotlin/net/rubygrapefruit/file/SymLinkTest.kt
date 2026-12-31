@@ -61,7 +61,9 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
         link.writeSymLink("abc")
 
         assertIs<SymlinkMetadata>(link.metadata().get())
-        assertEquals("abc", link.readSymLink())
+        whenSupported(link, FileSystemCapability.ReadSymlink) {
+            assertEquals("abc", link.readSymLink())
+        }
     }
 
     @Test
@@ -203,9 +205,10 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
 
         link.writeSymLink("unknown")
 
-        val result = link.resolve()
-
-        assertIs<MissingEntry<*>>(result)
+        whenSupported(link, FileSystemCapability.ResolveSymlinkWithMissingTarget) {
+            val result = link.resolve()
+            assertIs<MissingEntry<*>>(result)
+        }
     }
 
     @Test

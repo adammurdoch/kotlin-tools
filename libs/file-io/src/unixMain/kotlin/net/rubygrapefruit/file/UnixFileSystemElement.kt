@@ -282,10 +282,10 @@ internal class UnixSymLink(path: ElementPath) : UnixFileSystemElement(path), Sym
     }
 
     override fun writeSymLink(target: String) {
-        val stat = metadata(path.absolutePath)
-        if (stat is Success && stat.get() is SymlinkMetadata) {
+        val stat = metadata()
+        if (stat.symlink) {
             if (remove(path.absolutePath) < 0) {
-                throw NativeException("Could not delete symlink $path.")
+                throw NativeException("Could not replace symlink $path.")
             }
         }
         if (symlink(target, path.absolutePath) < 0) {

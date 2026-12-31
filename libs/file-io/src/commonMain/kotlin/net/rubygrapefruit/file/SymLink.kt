@@ -19,7 +19,7 @@ interface SymLink : FileSystemElement {
     /**
      * Resolves this symlink to its target element. Follows symlinks to reach something that is not a symlink
      *
-     * Note that this method can be called when this symlink does not support [FileSystemCapability.ReadSymlink].
+     * Note that this method can still be called when this symlink does not support [FileSystemCapability.ReadSymlink].
      */
     fun resolve(): Result<ElementSnapshot> {
         var current = this
@@ -37,6 +37,8 @@ interface SymLink : FileSystemElement {
 
     /**
      * Creates a symlink or updates its target.
+     *
+     * Note that this method is not guaranteed to be atomic.
      */
     @Throws(FileSystemException::class)
     fun writeSymLink(target: String)

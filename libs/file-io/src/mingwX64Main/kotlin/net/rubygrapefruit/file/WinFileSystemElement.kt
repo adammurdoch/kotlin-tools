@@ -344,6 +344,10 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
                 if (GetLastError().convert<Int>() == ERROR_PATH_NOT_FOUND) {
                     throw readMissingSymlink(absolutePath)
                 }
+                // Failure 1 - Fails with ERROR_FILE_NOT_FOUND when target is missing
+                // Failure 2 - Fails when symlink is a relative path with '/' separator (instead of '\\')
+                // Failure 3 - Fails when target is a directory - symlink should be created with 'directory' flag?
+                // Failure 4 - Cannot write a symlink when it already exists
                 throw NativeException("Could not open symlink $absolutePath")
             }
             try {
@@ -365,7 +369,13 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
     }
 
     override fun writeSymLink(target: String) {
-        if (CreateSymbolicLinkW(absolutePath, target, 0.convert()) == 0.convert<BOOLEAN>()) {
+        val current = metadata()
+        if (current.symlink) {
+            if (DeleteFileW(absolutePath) == 0) {
+                throw NativeException("Could not replace symbolic link $absolutePath.")
+            }
+        }
+        if (CreateSymbolicLinkW(absolutePath, target.replace("/", "\\"), 0.convert()) == 0.convert<BOOLEAN>()) {
             throw NativeException("Could not create symbolic link $absolutePath.")
         }
     }

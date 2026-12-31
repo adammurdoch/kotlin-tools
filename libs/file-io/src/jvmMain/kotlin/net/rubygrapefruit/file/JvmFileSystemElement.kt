@@ -247,7 +247,7 @@ internal class JvmSymlink(path: Path) : JvmFileSystemElement(path), SymLink {
 
     override fun writeSymLink(target: String) {
         val metadata = metadata()
-        if (metadata is Success && metadata.get() is SymlinkMetadata) {
+        if (metadata.symlink) {
             Files.delete(this.delegate)
         }
         Files.createSymbolicLink(this.delegate, Path.of(target))

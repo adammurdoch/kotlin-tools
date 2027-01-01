@@ -334,7 +334,7 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
         val target = memScoped {
             val handle = CreateFileW(
                 absolutePath,
-                GENERIC_READ,
+                0.convert(),
                 FILE_SHARE_READ.convert(),
                 null,
                 OPEN_EXISTING.convert(),
@@ -374,8 +374,11 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
                 throw NativeException("Could not replace symbolic link $absolutePath.")
             }
         }
-        val targetMetadata = metadata(path.resolve(target).absolutePath)
+
+        val targetElement = path.resolve(target)
+        val targetMetadata = metadata(targetElement.absolutePath)
         val flags = if (targetMetadata.directory) SYMBOLIC_LINK_FLAG_DIRECTORY else 0
+        println("-> TARGET $targetElement: $targetMetadata")
 
         if (CreateSymbolicLinkW(absolutePath, target.replace("/", "\\"), flags.convert()) == 0.convert<BOOLEAN>()) {
             throw NativeException("Could not create symbolic link $absolutePath.")

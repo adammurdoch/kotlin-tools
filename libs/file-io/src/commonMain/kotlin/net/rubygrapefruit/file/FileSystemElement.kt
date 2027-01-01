@@ -10,12 +10,12 @@ sealed interface FileSystemElement : HasPath {
     val parent: Directory?
 
     /**
-     * Returns a snapshot of the current metadata of the file. Does not follow symlinks.
+     * Returns a snapshot of the current metadata of this element. Does not follow symlinks.
      */
     fun metadata(): Result<ElementMetadata>
 
     /**
-     * Returns a snapshot of the current permissions. Does not follow symlinks.
+     * Returns a snapshot of the current permissions of this element. Does not follow symlinks.
      *
      * @throws FileSystemException When this element does not support [FileSystemCapability.PosixPermissions].
      */
@@ -31,7 +31,7 @@ sealed interface FileSystemElement : HasPath {
     fun setPermissions(permissions: PosixPermissions)
 
     /**
-     * Does this file system element have the specified capability?
+     * Does this file system element have the given capability?
      */
     fun supports(capability: FileSystemCapability): Boolean
 }

@@ -1,7 +1,7 @@
 package net.rubygrapefruit.file
 
 /**
- * Represents an element in the file system.
+ * Represents a live element in the file system.
  */
 sealed interface FileSystemElement : HasPath {
     /**
@@ -15,7 +15,8 @@ sealed interface FileSystemElement : HasPath {
     fun metadata(): Result<ElementMetadata>
 
     /**
-     * Returns a snapshot of the current permissions of this element. Does not follow symlinks.
+     * Returns a snapshot of the current permissions of this element.
+     * When this is a [SymLink], returns the permissions of the symlink itself, rather than the permissions of the symlink's target.
      *
      * @throws FileSystemException When this element does not support [FileSystemCapability.PosixPermissions].
      */
@@ -23,7 +24,8 @@ sealed interface FileSystemElement : HasPath {
     fun posixPermissions(): PosixPermissions
 
     /**
-     * Sets the permissions of this element. When this element is a symlink, the permissions of the symlink itself are changed.
+     * Sets the permissions of this element.
+     * When this is a [SymLink], sets the permissions of the symlink itself, rather than the permissions of the symlink's target.
      *
      * @throws FileSystemException When this element does not support both [FileSystemCapability.PosixPermissions] and [FileSystemCapability.SetSymLinkPosixPermissions].
      */

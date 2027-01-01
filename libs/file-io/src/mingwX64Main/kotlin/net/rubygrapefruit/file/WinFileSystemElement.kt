@@ -375,10 +375,9 @@ internal class WinSymLink(path: ElementPath) : WinFileSystemElement(path), SymLi
             }
         }
 
-        val targetElement = path.resolve(target)
+        val targetElement = path.parent!!.resolve(target)
         val targetMetadata = metadata(targetElement.absolutePath)
         val flags = if (targetMetadata.directory) SYMBOLIC_LINK_FLAG_DIRECTORY else 0
-        println("-> TARGET $targetElement: $targetMetadata")
 
         if (CreateSymbolicLinkW(absolutePath, target.replace("/", "\\"), flags.convert()) == 0.convert<BOOLEAN>()) {
             throw NativeException("Could not create symbolic link $absolutePath.")

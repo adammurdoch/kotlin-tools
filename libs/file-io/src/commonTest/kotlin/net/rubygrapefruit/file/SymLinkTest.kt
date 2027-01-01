@@ -1,6 +1,5 @@
 package net.rubygrapefruit.file
 
-import net.rubygrapefruit.io.IOException
 import kotlin.test.*
 
 class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
@@ -213,13 +212,13 @@ class SymLinkTest : AbstractFileSystemElementTest<SymLink>() {
     }
 
     @Test
-    fun `fails when resolving symlink to missing element is not supported`() {
+    fun `cannot resolve symlink to missing element when not supported`() {
         val link = fixture.testDir.symLink("link")
 
         link.writeSymLink("unknown")
 
         whenNotSupported(link, FileSystemCapability.ResolveSymlinkWithMissingTarget) {
-            failsWith<IOException>("??") {
+            failsWith<FileSystemException>("??") {
                 link.resolve()
             }
         }

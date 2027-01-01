@@ -1,7 +1,7 @@
 package net.rubygrapefruit.file
 
 /**
- * Represents a file system element.
+ * A reference to an element in the file system.
  */
 interface HasPath {
     /**

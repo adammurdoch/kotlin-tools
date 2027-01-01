@@ -12,10 +12,6 @@ abstract class AbstractFileSystemElementTest<T : FileSystemElement> : AbstractFi
         return element.supports(FileSystemCapability.PosixPermissions)
     }
 
-    open fun canQueryPermissions(element: T): Boolean {
-        return element.supports(FileSystemCapability.PosixPermissions)
-    }
-
     protected fun <T : FileSystemElement> whenSupported(element: T, capability: FileSystemCapability, vararg extraCapabilities: FileSystemCapability, action: (T) -> Unit) {
         if (element.supports(capability) && extraCapabilities.all { element.supports(it) }) {
             action(element)
@@ -83,12 +79,11 @@ abstract class AbstractFileSystemElementTest<T : FileSystemElement> : AbstractFi
     @Test
     fun `can query posix permissions`() {
         val element = create("file")
-        if (!canQueryPermissions(element)) {
-            return
-        }
 
-        val permissions = element.posixPermissions()
-        assertTrue(permissions.isOwnerReadable)
+        whenSupported(element, FileSystemCapability.PosixPermissions) {
+            val permissions = element.posixPermissions()
+            assertTrue(permissions.isOwnerReadable)
+        }
     }
 
     @Test
@@ -107,24 +102,20 @@ abstract class AbstractFileSystemElementTest<T : FileSystemElement> : AbstractFi
     @Test
     fun `cannot query posix permissions on missing element`() {
         val element = missing("file")
-        if (!canQueryPermissions(element)) {
-            return
-        }
-
-        failsWith<FileSystemException>("Could not read POSIX permissions for $element as it does not exist.") {
-            element.posixPermissions()
+        whenSupported(element, FileSystemCapability.PosixPermissions) {
+            failsWith<FileSystemException>("Could not read POSIX permissions for $element as it does not exist.") {
+                element.posixPermissions()
+            }
         }
     }
 
     @Test
     fun `cannot query posix permissions when not supported`() {
         val element = create("file")
-        if (canQueryPermissions(element)) {
-            return
-        }
-
-        failsWith<FileSystemException>("Could not read POSIX permissions for $element as it is not supported by this filesystem.") {
-            element.posixPermissions()
+        whenNotSupported(element, FileSystemCapability.PosixPermissions) {
+            failsWith<FileSystemException>("Could not read POSIX permissions for $element as it is not supported by this filesystem.") {
+                element.posixPermissions()
+            }
         }
     }
 
